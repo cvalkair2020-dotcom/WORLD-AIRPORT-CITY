@@ -1,51 +1,120 @@
+
 <!DOCTYPE html>
-<html lang="en">
+<html lang="ar" dir="rtl">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width,initial-scale=1">
 <title>WORLD AIRPORT & CITY</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 <style>
-body{margin:0;font-family:Arial;background:#eef3f8;color:#172b4d}
-header{background:#092b50;color:white;padding:25px;text-align:center}
-header h1{margin:0;font-size:25px}
-main{max-width:900px;margin:25px auto;padding:15px}
-.box{background:white;padding:20px;border-radius:12px;margin-bottom:18px}
-input,button{padding:13px;border-radius:7px;border:1px solid #ccc;font-size:16px}
-input{width:65%;max-width:500px}
-button{background:#0878c9;color:white;border:0;cursor:pointer}
-h2{color:#0878c9}
-footer{text-align:center;padding:20px;color:#607080}
+*{box-sizing:border-box}
+body{margin:0;font-family:Arial;background:#f0f4f8;color:#17324d}
+header{background:#082b4c;color:white;text-align:center;padding:22px}
+header h1{margin:5px;font-size:25px}
+nav{display:flex;justify-content:center;gap:10px;padding:12px;background:#fff}
+button{border:0;border-radius:7px;padding:11px 16px;background:#087ac5;color:white;cursor:pointer}
+main{max-width:1100px;margin:18px auto;padding:12px}
+.panel{background:white;padding:16px;border-radius:12px;margin-bottom:15px}
+input{padding:12px;border:1px solid #ccd5df;border-radius:7px;width:65%;max-width:500px}
+#map{height:480px;width:100%;border-radius:10px;z-index:1}
+h2{color:#087ac5}
+#results{line-height:2}
+footer{text-align:center;padding:20px;color:#667}
 </style>
 </head>
 <body>
 <header>
-<h1>WORLD AIRPORT & CITY</h1>
-<p>Your World Travel Information Center</p>
+<h1>🌍 WORLD AIRPORT & CITY</h1>
+<p id="subtitle">دليلك العالمي للمطارات والمدن</p>
 </header>
+<nav>
+<button onclick="setLanguage('ar')">العربية</button>
+<button onclick="setLanguage('en')">English</button>
+</nav>
 <main>
-<div class="box">
-<h2>Find an Airport</h2>
-<input id="airport" placeholder="Enter airport name or city">
-<button onclick="searchAirport()">Search</button>
-<p id="result">Search for airports around the world.</p>
-</div>
-<div class="box">
-<h2>Nearby Services</h2>
-<p>Discover hotels, taxis and transport near airports.</p>
-<p>Coming soon.</p>
-</div>
-<div class="box">
-<h2>Airport Alerts</h2>
-<p>Information about strikes, disruptions and incidents.</p>
-<p>Live alerts integration coming soon.</p>
-</div>
+<section class="panel">
+<h2 id="searchTitle">البحث عن المطارات</h2>
+<input id="search" placeholder="اسم المطار أو المدينة أو الدولة">
+<button onclick="searchAirport()" id="searchButton">بحث</button>
+<div id="results"></div>
+</section>
+<section class="panel">
+<h2 id="mapTitle">خريطة المطارات العالمية</h2>
+<div id="map"></div>
+<p>© OpenStreetMap contributors</p>
+<a href="https://www.openstreetmap.org/fixthemap" target="_blank">Report a map issue</a>
+</section>
+<section class="panel">
+<h2>🏨 Nearby Hotels | الفنادق القريبة</h2>
+<p>سيتم إضافة البحث عن الفنادق حول المطارات في المرحلة القادمة.</p>
+</section>
+<section class="panel">
+<h2>🚕 Taxi & Transport | سيارات الأجرة</h2>
+<p>سيتم إضافة خدمات النقل ومعلومات الاتصال في المرحلة القادمة.</p>
+</section>
+<section class="panel">
+<h2>🔔 Airport Alerts | تنبيهات المطارات</h2>
+<p>سيتم ربط مصادر الإضرابات والتأخيرات والاضطرابات بعد تجهيز قاعدة البيانات.</p>
+</section>
 </main>
 <footer>WORLD AIRPORT & CITY © 2026</footer>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script>
+const airports=[
+{name:"Tunis-Carthage",city:"Tunis",country:"Tunisia",code:"TUN",lat:36.851,lon:10.227},
+{name:"Paris Charles de Gaulle",city:"Paris",country:"France",code:"CDG",lat:49.0097,lon:2.5479},
+{name:"London Heathrow",city:"London",country:"United Kingdom",code:"LHR",lat:51.47,lon:-0.4543},
+{name:"Dubai International",city:"Dubai",country:"UAE",code:"DXB",lat:25.2532,lon:55.3657},
+{name:"Hamad International",city:"Doha",country:"Qatar",code:"DOH",lat:25.2731,lon:51.6081},
+{name:"King Khalid International",city:"Riyadh",country:"Saudi Arabia",code:"RUH",lat:24.9576,lon:46.6988},
+{name:"Istanbul Airport",city:"Istanbul",country:"Turkey",code:"IST",lat:41.2753,lon:28.7519},
+{name:"John F Kennedy",city:"New York",country:"USA",code:"JFK",lat:40.6413,lon:-73.7781},
+{name:"Singapore Changi",city:"Singapore",country:"Singapore",code:"SIN",lat:1.3644,lon:103.9915},
+{name:"Tokyo Haneda",city:"Tokyo",country:"Japan",code:"HND",lat:35.5494,lon:139.7798},
+{name:"Frankfurt Airport",city:"Frankfurt",country:"Germany",code:"FRA",lat:50.0379,lon:8.5622},
+{name:"Cairo International",city:"Cairo",country:"Egypt",code:"CAI",lat:30.1219,lon:31.4056}
+];
+const map=L.map('map').setView([25,10],2);
+L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{
+maxZoom:19,
+attribution:'&copy; OpenStreetMap contributors'
+}).addTo(map);
+const markers=[];
+airports.forEach(a=>{
+const marker=L.marker([a.lat,a.lon]).addTo(map);
+marker.bindPopup("<b>"+a.name+"</b><br>"+a.city+", "+a.country+"<br>Code: "+a.code);
+markers.push({data:a,marker});
+});
 function searchAirport(){
-let q=document.getElementById('airport').value.trim();
-if(!q){document.getElementById('result').textContent='Please enter an airport or city.';return;}
-window.open('https://www.google.com/search?q='+encodeURIComponent(q+' airport'),'_blank');
+const q=document.getElementById('search').value.trim().toLowerCase();
+const results=document.getElementById('results');
+if(!q){results.textContent="اكتب اسم المطار أو المدينة";return;}
+const found=markers.filter(x=>
+(x.data.name+" "+x.data.city+" "+x.data.country+" "+x.data.code).toLowerCase().includes(q)
+);
+if(!found.length){results.textContent="لم نجد المطار في القائمة الحالية.";return;}
+results.innerHTML="";
+found.forEach(x=>{
+const p=document.createElement('p');
+p.textContent=x.data.name+" — "+x.data.city+", "+x.data.country+" ("+x.data.code+")";
+p.style.cursor="pointer";
+p.onclick=()=>{
+map.setView([x.data.lat,x.data.lon],9);
+x.marker.openPopup();
+};
+results.appendChild(p);
+});
+}
+document.getElementById('search').addEventListener('keydown',e=>{
+if(e.key==="Enter")searchAirport();
+});
+function setLanguage(lang){
+document.documentElement.lang=lang;
+document.documentElement.dir=lang==="ar"?"rtl":"ltr";
+document.getElementById('subtitle').textContent=lang==="ar"?"دليلك العالمي للمطارات والمدن":"Your Global Airport & City Guide";
+document.getElementById('searchTitle').textContent=lang==="ar"?"البحث عن المطارات":"Search Airports";
+document.getElementById('searchButton').textContent=lang==="ar"?"بحث":"Search";
+document.getElementById('mapTitle').textContent=lang==="ar"?"خريطة المطارات العالمية":"World Airport Map";
 }
 </script>
 </body>
