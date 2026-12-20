@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>WORLD AIRPORT & CITY</title>
+<style>
+body{margin:0;font-family:Arial;background:#eef3f8;color:#172b4d}
+header{background:#092b50;color:white;padding:25px;text-align:center}
+header h1{margin:0;font-size:25px}
+main{max-width:900px;margin:25px auto;padding:15px}
+.box{background:white;padding:20px;border-radius:12px;margin-bottom:18px}
+input,button{padding:13px;border-radius:7px;border:1px solid #ccc;font-size:16px}
+input{width:65%;max-width:500px}
+button{background:#0878c9;color:white;border:0;cursor:pointer}
+h2{color:#0878c9}
+footer{text-align:center;padding:20px;color:#607080}
+</style>
+</head>
+<body>
+<header>
+<h1>WORLD AIRPORT & CITY</h1>
+<p>Your World Travel Information Center</p>
+</header>
+<main>
+<div class="box">
+<h2>Find an Airport</h2>
+<input id="airport" placeholder="Enter airport name or city">
+<button onclick="searchAirport()">Search</button>
+<p id="result">Search for airports around the world.</p>
+</div>
+<div class="box">
+<h2>Nearby Services</h2>
+<p>Discover hotels, taxis and transport near airports.</p>
+<p>Coming soon.</p>
+</div>
+<div class="box">
+<h2>Airport Alerts</h2>
+<p>Information about strikes, disruptions and incidents.</p>
+<p>Live alerts integration coming soon.</p>
+</div>
+</main>
+<footer>WORLD AIRPORT & CITY © 2026</footer>
+<script>
+function searchAirport(){
+let q=document.getElementById('airport').value.trim();
+if(!q){document.getElementById('result').textContent='Please enter an airport or city.';return;}
+window.open('https://www.google.com/search?q='+encodeURIComponent(q+' airport'),'_blank');
+}
+</script>
+</body>
+</html>
