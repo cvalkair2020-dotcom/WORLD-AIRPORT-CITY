@@ -1,121 +1,37 @@
-
-<!DOCTYPE html>
+<!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>WORLD AIRPORT & CITY</title>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 <style>
-*{box-sizing:border-box}
-body{margin:0;font-family:Arial;background:#f0f4f8;color:#17324d}
-header{background:#082b4c;color:white;text-align:center;padding:22px}
-header h1{margin:5px;font-size:25px}
-nav{display:flex;justify-content:center;gap:10px;padding:12px;background:#fff}
-button{border:0;border-radius:7px;padding:11px 16px;background:#087ac5;color:white;cursor:pointer}
-main{max-width:1100px;margin:18px auto;padding:12px}
-.panel{background:white;padding:16px;border-radius:12px;margin-bottom:15px}
-input{padding:12px;border:1px solid #ccd5df;border-radius:7px;width:65%;max-width:500px}
-#map{height:480px;width:100%;border-radius:10px;z-index:1}
-h2{color:#087ac5}
-#results{line-height:2}
-footer{text-align:center;padding:20px;color:#667}
-</style>
-</head>
+:root{--navy:#082b4c;--blue:#087ac5;--bg:#eef3f8}*{box-sizing:border-box}body{margin:0;font-family:Arial,sans-serif;background:var(--bg);color:#17324d}header{background:linear-gradient(120deg,#06213b,#075b91);color:white;padding:24px 16px;text-align:center}header h1{margin:0 0 8px;font-size:clamp(22px,4vw,32px)}header p{margin:0}.toolbar{display:flex;justify-content:center;gap:8px;background:white;padding:12px;flex-wrap:wrap}button,select,input{font:inherit;border-radius:8px;padding:11px;border:1px solid #cbd5df}button{background:var(--blue);color:white;border:0;cursor:pointer}button.secondary{background:#e5edf5;color:#123}.wrap{max-width:1200px;margin:18px auto;padding:0 12px}.panel{background:white;padding:16px;border-radius:13px;margin-bottom:15px;box-shadow:0 2px 12px #17324d10}.panel h2{margin:0 0 12px;color:var(--blue);font-size:20px}.searchrow{display:flex;gap:8px;flex-wrap:wrap}.searchrow input{flex:1;min-width:190px}#map{height:480px;border-radius:10px;z-index:1}.stats{display:flex;gap:10px;flex-wrap:wrap;margin:10px 0}.stat{background:#eaf4fc;border-radius:9px;padding:10px 14px}.result{padding:10px;border-bottom:1px solid #e7edf2;cursor:pointer}.result:hover{background:#f1f7fc}.muted{color:#647789;font-size:13px}.services{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px}.service{padding:8px 12px;background:#eaf4fc;border-radius:20px;color:#075b91}#nearby{line-height:1.8}.alert{border-inline-start:4px solid #e2a52a;background:#fff8e8;padding:12px;border-radius:8px;line-height:1.7}footer{text-align:center;padding:22px;color:#617487}a{color:#087ac5}@media(max-width:600px){#map{height:380px}}
+</style></head>
 <body>
-<header>
-<h1>🌍 WORLD AIRPORT & CITY</h1>
-<p id="subtitle">دليلك العالمي للمطارات والمدن</p>
-</header>
-<nav>
-<button onclick="setLanguage('ar')">العربية</button>
-<button onclick="setLanguage('en')">English</button>
-</nav>
-<main>
-<section class="panel">
-<h2 id="searchTitle">البحث عن المطارات</h2>
-<input id="search" placeholder="اسم المطار أو المدينة أو الدولة">
-<button onclick="searchAirport()" id="searchButton">بحث</button>
-<div id="results"></div>
-</section>
-<section class="panel">
-<h2 id="mapTitle">خريطة المطارات العالمية</h2>
-<div id="map"></div>
-<p>© OpenStreetMap contributors</p>
-<a href="https://www.openstreetmap.org/fixthemap" target="_blank">Report a map issue</a>
-</section>
-<section class="panel">
-<h2>🏨 Nearby Hotels | الفنادق القريبة</h2>
-<p>سيتم إضافة البحث عن الفنادق حول المطارات في المرحلة القادمة.</p>
-</section>
-<section class="panel">
-<h2>🚕 Taxi & Transport | سيارات الأجرة</h2>
-<p>سيتم إضافة خدمات النقل ومعلومات الاتصال في المرحلة القادمة.</p>
-</section>
-<section class="panel">
-<h2>🔔 Airport Alerts | تنبيهات المطارات</h2>
-<p>سيتم ربط مصادر الإضرابات والتأخيرات والاضطرابات بعد تجهيز قاعدة البيانات.</p>
-</section>
-</main>
-<footer>WORLD AIRPORT & CITY © 2026</footer>
+<header><h1>🌍 WORLD AIRPORT & CITY</h1><p id="tagline">دليلك العالمي للمطارات والمدن والخدمات القريبة</p></header>
+<div class="toolbar"><button class="secondary" onclick="setLang('ar')">العربية</button><button class="secondary" onclick="setLang('en')">English</button></div>
+<main class="wrap">
+<section class="panel"><h2 id="findTitle">البحث عن أي مطار في العالم</h2><div class="searchrow"><input id="q" placeholder="اسم المطار أو المدينة أو الدولة أو رمز IATA"><button id="searchBtn" onclick="search()">بحث</button><select id="sizeFilter" onchange="applyFilter()"><option value="all">كل المطارات</option><option value="large">كبيرة</option><option value="medium">متوسطة</option><option value="small">صغيرة</option></select></div><div class="stats"><span class="stat" id="count">جارٍ تحميل قاعدة المطارات…</span><span class="stat" id="shown">—</span></div><div id="results" aria-live="polite"></div></section>
+<section class="panel"><h2 id="mapTitle">خريطة المطارات العالمية</h2><div id="map"></div><p class="muted">الخريطة © OpenStreetMap contributors</p></section>
+<section class="panel"><h2 id="nearTitle">🏨 الفنادق وسيارات الأجرة قرب المطار</h2><p id="chooseText">اختر مطاراً من نتائج البحث أو اضغط على علامة في الخريطة، ثم ابحث عن الخدمات القريبة ضمن 5 كم.</p><div class="services"><button onclick="nearby('hotel')">🏨 الفنادق</button><button onclick="nearby('taxi')">🚕 سيارات الأجرة</button><button onclick="nearby('both')">عرض الكل</button></div><div id="nearby" class="muted">لم يتم اختيار مطار بعد.</div></section>
+<section class="panel"><h2 id="alertsTitle">🔔 تنبيهات المطارات والاضطرابات</h2><div class="alert" id="alertText">ميزة التنبيهات الحية والإشعارات الفورية لم تُربط بعد بمصدر موثوق. لا توجد حالياً مراقبة مؤكدة للإضرابات أو التأخيرات؛ لن نعرض معلومات غير متحققة على أنها مباشرة.</div><p class="muted">للتأكد من حالة الرحلات، راجع الموقع الرسمي للمطار أو شركة الطيران.</p></section>
+</main><footer>WORLD AIRPORT & CITY © 2026 · بيانات المطارات: OurAirports · خريطة: OpenStreetMap</footer>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script>
-const airports=[
-{name:"Tunis-Carthage",city:"Tunis",country:"Tunisia",code:"TUN",lat:36.851,lon:10.227},
-{name:"Paris Charles de Gaulle",city:"Paris",country:"France",code:"CDG",lat:49.0097,lon:2.5479},
-{name:"London Heathrow",city:"London",country:"United Kingdom",code:"LHR",lat:51.47,lon:-0.4543},
-{name:"Dubai International",city:"Dubai",country:"UAE",code:"DXB",lat:25.2532,lon:55.3657},
-{name:"Hamad International",city:"Doha",country:"Qatar",code:"DOH",lat:25.2731,lon:51.6081},
-{name:"King Khalid International",city:"Riyadh",country:"Saudi Arabia",code:"RUH",lat:24.9576,lon:46.6988},
-{name:"Istanbul Airport",city:"Istanbul",country:"Turkey",code:"IST",lat:41.2753,lon:28.7519},
-{name:"John F Kennedy",city:"New York",country:"USA",code:"JFK",lat:40.6413,lon:-73.7781},
-{name:"Singapore Changi",city:"Singapore",country:"Singapore",code:"SIN",lat:1.3644,lon:103.9915},
-{name:"Tokyo Haneda",city:"Tokyo",country:"Japan",code:"HND",lat:35.5494,lon:139.7798},
-{name:"Frankfurt Airport",city:"Frankfurt",country:"Germany",code:"FRA",lat:50.0379,lon:8.5622},
-{name:"Cairo International",city:"Cairo",country:"Egypt",code:"CAI",lat:30.1219,lon:31.4056}
-];
-const map=L.map('map').setView([25,10],2);
-L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{
-maxZoom:19,
-attribution:'&copy; OpenStreetMap contributors'
-}).addTo(map);
-const markers=[];
-airports.forEach(a=>{
-const marker=L.marker([a.lat,a.lon]).addTo(map);
-marker.bindPopup("<b>"+a.name+"</b><br>"+a.city+", "+a.country+"<br>Code: "+a.code);
-markers.push({data:a,marker});
-});
-function searchAirport(){
-const q=document.getElementById('search').value.trim().toLowerCase();
-const results=document.getElementById('results');
-if(!q){results.textContent="اكتب اسم المطار أو المدينة";return;}
-const found=markers.filter(x=>
-(x.data.name+" "+x.data.city+" "+x.data.country+" "+x.data.code).toLowerCase().includes(q)
-);
-if(!found.length){results.textContent="لم نجد المطار في القائمة الحالية.";return;}
-results.innerHTML="";
-found.forEach(x=>{
-const p=document.createElement('p');
-p.textContent=x.data.name+" — "+x.data.city+", "+x.data.country+" ("+x.data.code+")";
-p.style.cursor="pointer";
-p.onclick=()=>{
-map.setView([x.data.lat,x.data.lon],9);
-x.marker.openPopup();
-};
-results.appendChild(p);
-});
-}
-document.getElementById('search').addEventListener('keydown',e=>{
-if(e.key==="Enter")searchAirport();
-});
-function setLanguage(lang){
-document.documentElement.lang=lang;
-document.documentElement.dir=lang==="ar"?"rtl":"ltr";
-document.getElementById('subtitle').textContent=lang==="ar"?"دليلك العالمي للمطارات والمدن":"Your Global Airport & City Guide";
-document.getElementById('searchTitle').textContent=lang==="ar"?"البحث عن المطارات":"Search Airports";
-document.getElementById('searchButton').textContent=lang==="ar"?"بحث":"Search";
-document.getElementById('mapTitle').textContent=lang==="ar"?"خريطة المطارات العالمية":"World Airport Map";
-}
-</script>
-</body>
-</html>
+const CSV='https://raw.githubusercontent.com/davidmegginson/ourairports-data/main/airports.csv';
+const map=L.map('map').setView([25,10],2);L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap'}).addTo(map);
+let airports=[],visible=[],selected=null,lang='ar',layers=[];
+const $=id=>document.getElementById(id);
+function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+function parseCSV(line){let out=[],v='',q=false;for(let i=0;i<line.length;i++){let c=line[i];if(c==='"'&&line[i+1]==='"'&&q){v+='"';i++;}else if(c==='"')q=!q;else if(c===','&&!q){out.push(v);v='';}else v+=c;}out.push(v);return out;}
+async function load(){try{const r=await fetch(CSV);if(!r.ok)throw Error('CSV');const t=await r.text();const lines=t.split(/\r?\n/);const h=parseCSV(lines.shift());const ix=Object.fromEntries(h.map((x,i)=>[x,i]));airports=lines.map(line=>{const a=parseCSV(line);return {name:a[ix.name],city:a[ix.municipality],country:a[ix.iso_country],iata:a[ix.iata_code],icao:a[ix.icao_code],type:a[ix.type],lat:+a[ix.latitude_deg],lon:+a[ix.longitude_deg]};}).filter(a=>a.name&&Number.isFinite(a.lat)&&Number.isFinite(a.lon)&&['large_airport','medium_airport','small_airport'].includes(a.type));$('count').textContent=airports.length.toLocaleString()+' airports loaded';applyFilter();}catch(e){$('count').textContent='تعذر تحميل قاعدة البيانات. تحقق من اتصال الإنترنت.';$('results').textContent='The global airport dataset could not be loaded.';}}
+function applyFilter(){const f=$('sizeFilter').value;visible=airports.filter(a=>f==='all'||a.type===f+'_airport');$('shown').textContent=visible.length.toLocaleString()+' shown';}
+function search(){const q=$('q').value.trim().toLowerCase();if(!q)return;const found=visible.filter(a=>[a.name,a.city,a.country,a.iata,a.icao].some(v=>(v||'').toLowerCase().includes(q))).slice(0,80);$('results').innerHTML=found.length?found.map((a,i)=>'<div class="result" data-i="'+i+'"><b>'+esc(a.name)+'</b><br><span class="muted">'+esc([a.city,a.country].filter(Boolean).join(', '))+' · '+esc(a.iata||a.icao||'')+'</span></div>').join(''):'لم يتم العثور على مطار مطابق.';[...$('results').querySelectorAll('.result')].forEach((el,i)=>el.onclick=()=>selectAirport(found[i]));}
+$('q').addEventListener('keydown',e=>{if(e.key==='Enter')search();});
+function selectAirport(a){selected=a;map.setView([a.lat,a.lon],10);L.popup().setLatLng([a.lat,a.lon]).setContent('<b>'+esc(a.name)+'</b><br>'+esc(a.city||'')+' '+esc(a.country||'')+'<br>'+esc(a.iata||'')).openOn(map);$('nearby').textContent=(lang==='ar'?'المطار المختار: ':'Selected airport: ')+a.name+' — '+(a.city||'')+'. '+(lang==='ar'?'اختر نوع الخدمة أعلاه.':'Choose a service above.');}
+function drawMarkers(){layers.forEach(l=>map.removeLayer(l));layers=[];const sample=visible.filter(a=>a.type==='large_airport');sample.forEach(a=>{const m=L.circleMarker([a.lat,a.lon],{radius:5,color:'#087ac5',fillOpacity:.8}).addTo(map);m.bindPopup('<b>'+esc(a.name)+'</b><br>'+esc(a.city||'')+', '+esc(a.country||''));m.on('click',()=>selectAirport(a));layers.push(m);});}
+const oldApply=applyFilter;applyFilter=function(){oldApply();drawMarkers();};
+async function nearby(kind){if(!selected){$('nearby').textContent='اختر مطاراً أولاً.';return;}$('nearby').textContent='جارٍ البحث عن الخدمات القريبة…';const types=kind==='hotel'?'node["tourism"~"hotel|motel|guest_house"]':kind==='taxi'?'node["amenity"="taxi"]': '(node["tourism"~"hotel|motel|guest_house"];node["amenity"="taxi"];);';const query='[out:json][timeout:25];('+types+'(around:5000,'+selected.lat+','+selected.lon+'));out center 40;';try{const r=await fetch('https://overpass-api.de/api/interpreter',{method:'POST',body:query});if(!r.ok)throw Error('Overpass');const d=await r.json();const items=d.elements||[];if(!items.length){$('nearby').textContent='لم نعثر على نتائج ضمن 5 كم. قد لا تكون بيانات المنطقة متوفرة.';return;}$('nearby').innerHTML=items.map(x=>{const t=x.tags||{},name=esc(t.name||t.brand||'Unnamed place'),kindLabel=t.amenity==='taxi'?'🚕 Taxi':'🏨 Hotel',addr=[t['addr:street'],t['addr:city']].filter(Boolean).map(esc).join(', ');return '<div class="result"><b>'+kindLabel+' · '+name+'</b><br><span class="muted">'+addr+'</span></div>';}).join('')+'<p class="muted">المصدر: OpenStreetMap / Overpass. قد تكون البيانات غير مكتملة أو قديمة.</p>';}catch(e){$('nearby').textContent='تعذر الوصول إلى خدمة البحث الآن. حاول لاحقاً.';}}
+function setLang(l){lang=l;document.documentElement.lang=l;document.documentElement.dir=l==='ar'?'rtl':'ltr';$('tagline').textContent=l==='ar'?'دليلك العالمي للمطارات والمدن والخدمات القريبة':'Your global guide to airports, cities and nearby services';$('findTitle').textContent=l==='ar'?'البحث عن أي مطار في العالم':'Search any airport worldwide';$('searchBtn').textContent=l==='ar'?'بحث':'Search';$('mapTitle').textContent=l==='ar'?'خريطة المطارات العالمية':'World airports map';$('nearTitle').textContent=l==='ar'?'🏨 الفنادق وسيارات الأجرة قرب المطار':'🏨 Hotels & taxis near airport';$('chooseText').textContent=l==='ar'?'اختر مطاراً من نتائج البحث أو اضغط على علامة في الخريطة، ثم ابحث عن الخدمات القريبة ضمن 5 كم.':'Select an airport from search results or the map, then find nearby services within 5 km.';$('alertsTitle').textContent=l==='ar'?'🔔 تنبيهات المطارات والاضطرابات':'🔔 Airport disruption alerts';$('alertText').textContent=l==='ar'?'ميزة التنبيهات الحية والإشعارات الفورية لم تُربط بعد بمصدر موثوق. لا توجد حالياً مراقبة مؤكدة للإضرابات أو التأخيرات؛ لن نعرض معلومات غير متحققة على أنها مباشرة.':'Live alerts and push notifications are not connected to a verified source yet. Strikes and delays are not currently monitored; unverified information will not be presented as live.';}
+load();
+</script></body></html>
