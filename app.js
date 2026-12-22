@@ -16,7 +16,7 @@ async function load(){
    countryLines.forEach(line=>{if(!line.trim())return;const row=parseCSV(line),code=row[countryIx.code],name=row[countryIx.name];if(code&&name)countryNames[code]=name;});
   }
   const lines=airportText.split(/\r?\n/),h=parseCSV(lines.shift()),ix=Object.fromEntries(h.map((x,i)=>[x,i]));
-  airports=lines.map(line=>{const a=parseCSV(line),code=a[ix.iso_country];return {name:a[ix.name],city:a[ix.municipality],country:code,countryName:countryNames[code]||code,iata:a[ix.iata_code],icao:a[ix.icao_code],website:a[ix.home_link],type:a[ix.type],lat:+a[ix.latitude_deg],lon:+a[ix.longitude_deg]};}).filter(a=>a.name&&Number.isFinite(a.lat)&&Number.isFinite(a.lon)&&['large_airport','medium_airport','small_airport'].includes(a.type));
+  airports=lines.map(line=>{const a=parseCSV(line),code=a[ix.iso_country];return {name:a[ix.name],city:a[ix.municipality],country:code,countryName:countryNames[code]||code,iata:a[ix.iata_code],icao:a[ix.icao_code],website:a[ix.home_link],gps:a[ix.gps_code],local:a[ix.local_code],elevation:a[ix.elevation_ft],type:a[ix.type],lat:+a[ix.latitude_deg],lon:+a[ix.longitude_deg]};}).filter(a=>a.name&&Number.isFinite(a.lat)&&Number.isFinite(a.lon)&&['large_airport','medium_airport','small_airport'].includes(a.type));
   $('count').textContent=airports.length.toLocaleString()+(lang==='ar'?' مطاراً تم تحميلها':' airports loaded');
   applyFilter();
  }catch(e){
@@ -28,7 +28,26 @@ function applyFilter(){const f=$('sizeFilter').value;visible=airports.filter(a=>
 function search(){const q=$('q').value.trim().toLowerCase();if(!q)return;const found=visible.filter(a=>[a.name,a.city,a.country,a.countryName,a.iata,a.icao].some(v=>(v||'').toLowerCase().includes(q))).slice(0,80);$('results').innerHTML=found.length?found.map((a,i)=>'<div class="result" data-i="'+i+'"><b>'+esc(a.name)+'</b><br><span class="muted">'+esc([a.city,a.countryName||a.country].filter(Boolean).join(', '))+' · '+esc(a.iata||a.icao||'')+'</span></div>').join(''):'لم يتم العثور على مطار مطابق.';[...$('results').querySelectorAll('.result')].forEach((el,i)=>el.onclick=()=>selectAirport(found[i]));}
 $('q').addEventListener('keydown',e=>{if(e.key==='Enter')search();});
 $('q').addEventListener('input',()=>{if($('q').value.trim().length>=2)search();else $('results').innerHTML='';});
-function selectAirport(a){selected=a;updateAlertSources();map.setView([a.lat,a.lon],10);L.popup().setLatLng([a.lat,a.lon]).setContent('<b>'+esc(a.name)+'</b><br>'+esc(a.city||'')+' '+esc(a.countryName||a.country||'')+'<br>'+esc(a.iata||'')).openOn(map);$('nearby').textContent=(lang==='ar'?'المطار المختار: ':'Selected airport: ')+a.name+' — '+(a.city||'')+'. '+(lang==='ar'?'اختر نوع الخدمة أعلاه.':'Choose a service above.');}
+function selectAirport(a){selected=a;updateAirportDetails();updateAlertSources();map.setView([a.lat,a.lon],10);L.popup().setLatLng([a.lat,a.lon]).setContent('<b>'+esc(a.name)+'</b><br>'+esc(a.city||'')+' '+esc(a.countryName||a.country||'')+'<br>'+esc(a.iata||'')).openOn(map);$('nearby').textContent=(lang==='ar'?'المطار المختار: ':'Selected airport: ')+a.name+' — '+(a.city||'')+'. '+(lang==='ar'?'اختر نوع الخدمة أعلاه.':'Choose a service above.');}
+function updateAirportDetails(){
+ const box=$('airportDetails');
+ if(!selected){box.textContent=lang==='ar'?'اختر مطاراً لعرض بياناته.':'Select an airport to view its details.';return;}
+ const a=selected,coords=a.lat.toFixed(5)+', '+a.lon.toFixed(5);
+ const typeName=({large_airport:lang==='ar'?'مطار كبير':'Large airport',medium_airport:lang==='ar'?'مطار متوسط':'Medium airport',small_airport:lang==='ar'?'مطار صغير':'Small airport'})[a.type]||a.type||'—';
+ const site=(a.website||'').trim(),safeSite=site.startsWith('https://')||site.startsWith('http://')?site:'';
+ const row=(label,value)=>'<div class="result"><b>'+label+':</b> '+esc(value||'—')+'</div>';
+ box.innerHTML='<h3>'+esc(a.name)+'</h3>'+
+ row(lang==='ar'?'المدينة':'City',a.city)+
+ row(lang==='ar'?'الدولة':'Country',a.countryName||a.country)+
+ row('IATA',a.iata)+row('ICAO',a.icao)+row(lang==='ar'?'رمز GPS':'GPS code',a.gps)+
+ row(lang==='ar'?'الرمز المحلي':'Local code',a.local)+
+ row(lang==='ar'?'نوع المطار':'Airport type',typeName)+
+ row(lang==='ar'?'الارتفاع (قدم)':'Elevation (ft)',a.elevation)+
+ row(lang==='ar'?'الإحداثيات':'Coordinates',coords)+
+ '<p><a href="https://www.google.com/maps?q='+a.lat+','+a.lon+'" target="_blank" rel="noopener noreferrer">'+(lang==='ar'?'فتح الموقع على خرائط Google':'Open location in Google Maps')+'</a></p>'+
+ (safeSite?'<p><a href="'+esc(safeSite)+'" target="_blank" rel="noopener noreferrer">'+(lang==='ar'?'الموقع الرسمي للمطار':'Official airport website')+'</a></p>':'<p class="muted">'+(lang==='ar'?'الموقع الرسمي غير متوفر في قاعدة البيانات.':'Official website is not available in the dataset.')+'</p>')+
+ '<p class="muted">'+(lang==='ar'?'المصدر: قاعدة بيانات OurAirports. قد لا تتوفر بيانات الاتصال أو تكون بعض الحقول فارغة.':'Source: OurAirports dataset. Contact details may be unavailable and some fields may be blank.')+'</p>';
+}
 function updateAlertSources(){
  const box=$('alertSources');
  if(!selected){box.textContent=lang==='ar'?'اختر مطاراً أولاً.':'Select an airport first.';return;}
@@ -91,6 +110,8 @@ $('largeAirports').textContent=l==='ar'?'كبيرة':'Large';
 $('mediumAirports').textContent=l==='ar'?'متوسطة':'Medium';
 $('smallAirports').textContent=l==='ar'?'صغيرة':'Small';
 $('mapTitle').textContent=l==='ar'?'خريطة المطارات العالمية':'World airports map';
+$('airportInfoHeading').textContent=l==='ar'?'معلومات المطار المختار':'Selected airport details';
+if(selected)updateAirportDetails();else $('airportDetails').textContent=l==='ar'?'اختر مطاراً لعرض رموزه وموقعه وبياناته.':'Select an airport to view its codes, location and details.';
 $('nearTitle').textContent=l==='ar'?'🏨 الفنادق وسيارات الأجرة قرب المطار':'🏨 Hotels & taxis near airport';
 $('chooseText').textContent=l==='ar'?'اختر مطاراً من نتائج البحث أو اضغط على علامة في الخريطة، ثم ابحث عن الخدمات القريبة ضمن 5 كم.':'Select an airport from search results or the map, then find nearby services within 5 km.';
 $('hotelBtn').textContent=l==='ar'?'🏨 الفنادق':'🏨 Hotels';
