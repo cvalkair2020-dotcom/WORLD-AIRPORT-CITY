@@ -1,9 +1,10 @@
 const CSV='https://raw.githubusercontent.com/davidmegginson/ourairports-data/main/airports.csv';
 const map=L.map('map').setView([25,10],2);L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap'}).addTo(map);
 let airports=[],visible=[],selected=null,lang='ar',layers=[];
-let favorites=JSON.parse(localStorage.getItem('wac_favorites')||'[]');
+function readLocalArray(key){try{const value=JSON.parse(localStorage.getItem(key)||'[]');return Array.isArray(value)?value:[];}catch(error){return [];}}
+let favorites=readLocalArray('wac_favorites');
 
-let partners=JSON.parse(localStorage.getItem('wac_partner_drafts')||'[]');
+let partners=readLocalArray('wac_partner_drafts');
 function renderPartners(){
  const box=$('partnerList');if(!box)return;
  if(!partners.length){box.textContent=lang==='ar'?'لا توجد شركات مضافة على هذا الجهاز بعد.':'No businesses added on this device yet.';return;}
@@ -146,7 +147,7 @@ $('allAirports').textContent=l==='ar'?'كل المطارات':'All airports';$('
 $('mapTitle').textContent=l==='ar'?'خريطة المطارات العالمية':'World airports map';$('airportInfoHeading').textContent=l==='ar'?'معلومات المطار المختار':'Selected airport details';
 if(selected)updateAirportDetails();else $('airportDetails').textContent=l==='ar'?'اختر مطاراً لعرض رموزه وموقعه وبياناته.':'Select an airport to view its codes, location and details.';
  $('favoritesTitle').textContent=l==='ar'?'⭐ المطارات المحفوظة':'⭐ Saved airports';renderFavorites();
- $('partnersTitle').textContent=l==='ar'?'🏢 تسجيل الشركات والخدمات':'🏢 Business registration';$('partnerCategoryLabel').textContent=l==='ar'?'نوع النشاط':'Business type';$('partnerNameLabel').textContent=l==='ar'?'اسم الشركة':'Business name';$('partnerCityLabel').textContent=l==='ar'?'المدينة':'City';$('partnerAirportLabel').textContent=l==='ar'?'المطار القريب (اختياري)':'Nearby airport (optional)';$('partnerContactLabel').textContent=l==='ar'?'الهاتف أو البريد الإلكتروني':'Phone or email';$('partnerDescriptionLabel').textContent=l==='ar'?'وصف الخدمات (اختياري)':'Service description (optional)';$('partnerSubmit').textContent=l==='ar'?'حفظ بيانات الشركة':'Save business details';$('partnerPrivacy').textContent=l==='ar'?'الحفظ محلي على هذا الجهاز فقط، وليس تسجيلاً عاماً.':'Saved locally on this device only; not a public registration.';renderPartners();
+ $('partnersTitle').textContent=l==='ar'?'🏢 تسجيل الشركات والخدمات':'🏢 Business registration';$('partnerCategoryLabel').textContent=l==='ar'?'نوع النشاط':'Business type';$('partnerHotelOption').textContent=l==='ar'?'فندق':'Hotel';$('partnerTaxiOption').textContent=l==='ar'?'شركة سيارات أجرة':'Taxi company';$('partnerRentalOption').textContent=l==='ar'?'تأجير سيارات':'Car rental';$('partnerNameLabel').textContent=l==='ar'?'اسم الشركة':'Business name';$('partnerCityLabel').textContent=l==='ar'?'المدينة':'City';$('partnerAirportLabel').textContent=l==='ar'?'المطار القريب (اختياري)':'Nearby airport (optional)';$('partnerContactLabel').textContent=l==='ar'?'الهاتف أو البريد الإلكتروني':'Phone or email';$('partnerDescriptionLabel').textContent=l==='ar'?'وصف الخدمات (اختياري)':'Service description (optional)';$('partnerSubmit').textContent=l==='ar'?'حفظ بيانات الشركة':'Save business details';$('partnerPrivacy').textContent=l==='ar'?'الحفظ محلي على هذا الجهاز فقط، وليس تسجيلاً عاماً.':'Saved locally on this device only; not a public registration.';renderPartners();
 $('nearTitle').textContent=l==='ar'?'🏨 الفنادق وسيارات الأجرة قرب المطار':'🏨 Hotels & taxis near airport';
 $('chooseText').textContent=l==='ar'?'اختر مطاراً من نتائج البحث أو اضغط على علامة في الخريطة، ثم ابحث عن الخدمات القريبة ضمن 5 كم.':'Select an airport from search results or the map, then find nearby services within 5 km.';
 $('hotelBtn').textContent=l==='ar'?'🏨 الفنادق':'🏨 Hotels';$('taxiBtn').textContent=l==='ar'?'🚕 سيارات الأجرة':'🚕 Taxis';$('rentalBtn').textContent=l==='ar'?'🚗 تأجير السيارات':'🚗 Car rentals';$('transportBtn').textContent=l==='ar'?'🚌 النقل العام':'🚌 Public transport';$('bothBtn').textContent=l==='ar'?'عرض الكل':'Show all';
