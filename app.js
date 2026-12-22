@@ -51,7 +51,8 @@ async function nearby(kind){
  const lat=selected.lat,lon=selected.lon,around='(around:5000,'+lat+','+lon+')';
  const hotel='nwr["tourism"~"hotel|motel|guest_house"]'+around+';';
  const taxi='nwr["amenity"="taxi"]'+around+';';
- const query='[out:json][timeout:25];('+ (kind==='hotel'?hotel:kind==='taxi'?taxi:hotel+taxi) +');out center 40;';
+ const rental='nwr["amenity"="car_rental"]'+around+';';
+ const query='[out:json][timeout:25];('+ (kind==='hotel'?hotel:kind==='taxi'?taxi:kind==='rental'?rental:hotel+taxi+rental) +');out center 40;';
  try{
   const r=await fetch('https://overpass-api.de/api/interpreter',{method:'POST',headers:{'Content-Type':'text/plain;charset=UTF-8'},body:query});
   if(!r.ok)throw Error('Overpass '+r.status);
@@ -59,12 +60,12 @@ async function nearby(kind){
   const unique=[...new Map(items.map(x=>[x.type+'/'+x.id,x])).values()];
   if(!unique.length){$('nearby').textContent=lang==='ar'?'لم نعثر على نتائج ضمن 5 كم. قد لا تكون بيانات المنطقة متوفرة.':'No places found within 5 km. OpenStreetMap coverage may be limited.';return;}
   $('nearby').innerHTML=unique.map(x=>{
-   const t=x.tags||{},isTaxi=t.amenity==='taxi',name=esc(t.name||t.brand||(lang==='ar'?'مكان دون اسم':'Unnamed place'));
+   const t=x.tags||{},isTaxi=t.amenity==='taxi',isRental=t.amenity==='car_rental',name=esc(t.name||t.brand||(lang==='ar'?'مكان دون اسم':'Unnamed place'));
    const p=x.type==='node'?{lat:x.lat,lon:x.lon}:x.center;
    const addr=[t['addr:street'],t['addr:city']||t['addr:town']].filter(Boolean).map(esc).join(', ');
    const maps=p?'https://www.google.com/maps/search/?api=1&query='+p.lat+','+p.lon:'#';
    const osm='https://www.openstreetmap.org/'+x.type+'/'+x.id;
-   return '<div class="result"><b>'+(isTaxi?'🚕 ':'🏨 ')+name+'</b>'+(addr?'<br><span class="muted">'+addr+'</span>':'')+'<br><a href="'+maps+'" target="_blank" rel="noopener">'+(lang==='ar'?'الاتجاهات على الخريطة':'Directions')+'</a> · <a href="'+osm+'" target="_blank" rel="noopener">OpenStreetMap</a></div>';
+   return '<div class="result"><b>'+(isTaxi?'🚕 ':isRental?'🚗 ':'🏨 ')+name+'</b>'+(addr?'<br><span class="muted">'+addr+'</span>':'')+'<br><a href="'+maps+'" target="_blank" rel="noopener">'+(lang==='ar'?'الاتجاهات على الخريطة':'Directions')+'</a> · <a href="'+osm+'" target="_blank" rel="noopener">OpenStreetMap</a></div>';
   }).join('')+'<p class="muted">'+(lang==='ar'?'المصدر: OpenStreetMap / Overpass. قد تكون البيانات غير مكتملة أو قديمة.':'Source: OpenStreetMap / Overpass. Data may be incomplete or outdated.')+'</p>';
  }catch(e){$('nearby').textContent=lang==='ar'?'تعذر الوصول إلى خدمة البحث الآن. حاول لاحقاً.':'Nearby search is temporarily unavailable. Please try again.';}
 }
@@ -83,6 +84,7 @@ $('nearTitle').textContent=l==='ar'?'🏨 الفنادق وسيارات الأج
 $('chooseText').textContent=l==='ar'?'اختر مطاراً من نتائج البحث أو اضغط على علامة في الخريطة، ثم ابحث عن الخدمات القريبة ضمن 5 كم.':'Select an airport from search results or the map, then find nearby services within 5 km.';
 $('hotelBtn').textContent=l==='ar'?'🏨 الفنادق':'🏨 Hotels';
 $('taxiBtn').textContent=l==='ar'?'🚕 سيارات الأجرة':'🚕 Taxis';
+$('rentalBtn').textContent=l==='ar'?'🚗 تأجير السيارات':'🚗 Car rentals';
 $('bothBtn').textContent=l==='ar'?'عرض الكل':'Show all';
 $('flightTitle').textContent=l==='ar'?'✈️ الرحلات الجوية':'✈️ Flight information';
 $('flightHint').textContent=l==='ar'?'اختر مطاراً أولاً، ثم افتح صفحات المغادرة أو الوصول لدى مزوّدي معلومات الرحلات.':'Select an airport first, then open departure or arrival pages from flight-information providers.';
