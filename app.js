@@ -94,6 +94,31 @@ function renderFavorites(){
  [...box.querySelectorAll('[data-fav]')].forEach(b=>b.onclick=()=>{const f=favorites[+b.dataset.fav];const found=airports.find(x=>(x.ident||x.iata||x.name)===f.key);if(found)selectAirport(found);else{map.setView([f.lat,f.lon],10);$('nearby').textContent=f.name;}});
  [...box.querySelectorAll('[data-remove]')].forEach(b=>b.onclick=()=>{favorites.splice(+b.dataset.remove,1);localStorage.setItem('wac_favorites',JSON.stringify(favorites));renderFavorites();if(selected)updateAirportDetails();});
 }
+function exportFavorites(){
+ if(!favorites.length){$('favoriteStatus').textContent=lang==='ar'?'لا توجد مطارات محفوظة لتصديرها.':'There are no saved airports to export.';return;}
+ const payload={app:'WORLD AIRPORT & CITY',type:'airport-favorites-backup',version:1,exportedAt:new Date().toISOString(),favorites};
+ const blob=new Blob([JSON.stringify(payload,null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),link=document.createElement('a');
+ link.href=url;link.download='world-airport-city-favorites.json';document.body.appendChild(link);link.click();link.remove();URL.revokeObjectURL(url);
+ $('favoriteStatus').textContent=lang==='ar'?'تم تصدير المطارات المحفوظة.':'Saved airports backup exported.';
+}
+function importFavorites(event){
+ const file=event.target.files&&event.target.files[0];if(!file)return;
+ if(file.size>2*1024*1024){$('favoriteStatus').textContent=lang==='ar'?'حجم الملف أكبر من 2 ميغابايت.':'File is larger than 2 MB.';event.target.value='';return;}
+ const reader=new FileReader();
+ reader.onload=()=>{
+  try{
+   const payload=JSON.parse(String(reader.result||'')),rows=payload&&payload.type==='airport-favorites-backup'&&Array.isArray(payload.favorites)?payload.favorites:null;
+   if(!rows||rows.length>10000||rows.some(f=>!f||typeof f.name!=='string'||typeof f.key!=='string'||!Number.isFinite(Number(f.lat))||!Number.isFinite(Number(f.lon))||Math.abs(Number(f.lat))>90||Math.abs(Number(f.lon))>180))throw Error('Invalid favorites backup');
+   const clean=[...new Map(rows.map(f=>[f.key,{key:f.key.slice(0,120),name:f.name.slice(0,180),city:typeof f.city==='string'?f.city.slice(0,120):'',country:typeof f.country==='string'?f.country.slice(0,120):'',iata:typeof f.iata==='string'?f.iata.slice(0,8):'',icao:typeof f.icao==='string'?f.icao.slice(0,8):'',lat:Number(f.lat),lon:Number(f.lon)}])).values()];
+   if(!window.confirm(lang==='ar'?'سيتم استبدال قائمة المطارات المحفوظة الحالية. هل تريد المتابعة؟':'This will replace your current saved airports. Continue?'))return;
+   favorites=clean;localStorage.setItem('wac_favorites',JSON.stringify(favorites));renderFavorites();if(selected)updateAirportDetails();
+   $('favoriteStatus').textContent=lang==='ar'?'تم استيراد '+clean.length+' مطاراً محفوظاً.':'Imported '+clean.length+' saved airports.';
+  }catch(error){$('favoriteStatus').textContent=lang==='ar'?'ملف المطارات المحفوظة غير صالح.':'The saved-airports backup is invalid.';}
+  finally{event.target.value='';}
+ };
+ reader.onerror=()=>{$('favoriteStatus').textContent=lang==='ar'?'تعذرت قراءة الملف.':'Could not read the file.';event.target.value='';};
+ reader.readAsText(file);
+}
 function updateAirportDetails(){
  const box=$('airportDetails');
  if(!selected){box.textContent=lang==='ar'?'اختر مطاراً لعرض بياناته.':'Select an airport to view its details.';return;}
@@ -176,7 +201,7 @@ $('q').placeholder=l==='ar'?'اسم المطار أو المدينة أو الد
 $('allAirports').textContent=l==='ar'?'كل المطارات':'All airports';$('largeAirports').textContent=l==='ar'?'كبيرة':'Large';$('mediumAirports').textContent=l==='ar'?'متوسطة':'Medium';$('smallAirports').textContent=l==='ar'?'صغيرة':'Small';
 $('mapTitle').textContent=l==='ar'?'خريطة المطارات العالمية':'World airports map';$('airportInfoHeading').textContent=l==='ar'?'معلومات المطار المختار':'Selected airport details';
 if(selected)updateAirportDetails();else $('airportDetails').textContent=l==='ar'?'اختر مطاراً لعرض رموزه وموقعه وبياناته.':'Select an airport to view its codes, location and details.';
- $('favoritesTitle').textContent=l==='ar'?'⭐ المطارات المحفوظة':'⭐ Saved airports';renderFavorites();
+ $('favoritesTitle').textContent=l==='ar'?'⭐ المطارات المحفوظة':'⭐ Saved airports';$('favoritesExport').textContent=l==='ar'?'تصدير المحفوظات':'Export favorites';$('favoritesImport').textContent=l==='ar'?'استيراد المحفوظات':'Import favorites';renderFavorites();
  $('partnersTitle').textContent=l==='ar'?'🏢 تسجيل الشركات والخدمات':'🏢 Business registration';$('partnerCategoryLabel').textContent=l==='ar'?'نوع النشاط':'Business type';$('partnerHotelOption').textContent=l==='ar'?'فندق':'Hotel';$('partnerTaxiOption').textContent=l==='ar'?'شركة سيارات أجرة':'Taxi company';$('partnerRentalOption').textContent=l==='ar'?'تأجير سيارات':'Car rental';$('partnerNameLabel').textContent=l==='ar'?'اسم الشركة':'Business name';$('partnerCityLabel').textContent=l==='ar'?'المدينة':'City';$('partnerAirportLabel').textContent=l==='ar'?'المطار القريب (اختياري)':'Nearby airport (optional)';$('partnerContactLabel').textContent=l==='ar'?'الهاتف أو البريد الإلكتروني':'Phone or email';$('partnerDescriptionLabel').textContent=l==='ar'?'وصف الخدمات (اختياري)':'Service description (optional)';$('partnerSubmit').textContent=l==='ar'?'حفظ بيانات الشركة':'Save business details';$('partnerExport').textContent=l==='ar'?'تصدير نسخة احتياطية':'Export backup';$('partnerImport').textContent=l==='ar'?'استيراد نسخة احتياطية':'Import backup';$('partnerPrivacy').textContent=l==='ar'?'الحفظ محلي على هذا الجهاز فقط، وليس تسجيلاً عاماً.':'Saved locally on this device only; not a public registration.';renderPartners();
 $('nearTitle').textContent=l==='ar'?'🏨 الفنادق وسيارات الأجرة قرب المطار':'🏨 Hotels & taxis near airport';
 $('chooseText').textContent=l==='ar'?'اختر مطاراً من نتائج البحث أو اضغط على علامة في الخريطة، ثم ابحث عن الخدمات القريبة ضمن 5 كم.':'Select an airport from search results or the map, then find nearby services within 5 km.';
