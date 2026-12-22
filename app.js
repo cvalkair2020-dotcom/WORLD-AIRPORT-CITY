@@ -16,7 +16,7 @@ async function load(){
    countryLines.forEach(line=>{if(!line.trim())return;const row=parseCSV(line),code=row[countryIx.code],name=row[countryIx.name];if(code&&name)countryNames[code]=name;});
   }
   const lines=airportText.split(/\r?\n/),h=parseCSV(lines.shift()),ix=Object.fromEntries(h.map((x,i)=>[x,i]));
-  airports=lines.map(line=>{const a=parseCSV(line),code=a[ix.iso_country];return {name:a[ix.name],city:a[ix.municipality],country:code,countryName:countryNames[code]||code,iata:a[ix.iata_code],icao:a[ix.icao_code],website:a[ix.home_link],gps:a[ix.gps_code],local:a[ix.local_code],elevation:a[ix.elevation_ft],type:a[ix.type],lat:+a[ix.latitude_deg],lon:+a[ix.longitude_deg]};}).filter(a=>a.name&&Number.isFinite(a.lat)&&Number.isFinite(a.lon)&&['large_airport','medium_airport','small_airport'].includes(a.type));
+  airports=lines.map(line=>{const a=parseCSV(line),code=a[ix.iso_country];return {name:a[ix.name],city:a[ix.municipality],country:code,countryName:countryNames[code]||code,iata:a[ix.iata_code],icao:a[ix.icao_code],ident:a[ix.ident],website:a[ix.home_link],wikipedia:a[ix.wikipedia_link],gps:a[ix.gps_code],local:a[ix.local_code],elevation:a[ix.elevation_ft],type:a[ix.type],scheduled:a[ix.scheduled_service],continent:a[ix.continent],keywords:a[ix.keywords],lat:+a[ix.latitude_deg],lon:+a[ix.longitude_deg]};}).filter(a=>a.name&&Number.isFinite(a.lat)&&Number.isFinite(a.lon)&&['large_airport','medium_airport','small_airport'].includes(a.type));
   $('count').textContent=airports.length.toLocaleString()+(lang==='ar'?' مطاراً تم تحميلها':' airports loaded');
   applyFilter();
  }catch(e){
@@ -25,7 +25,7 @@ async function load(){
  }
 }
 function applyFilter(){const f=$('sizeFilter').value;visible=airports.filter(a=>f==='all'||a.type===f+'_airport');$('shown').textContent=visible.length.toLocaleString()+(lang==='ar'?' مطار معروض':' airports shown');}
-function search(){const q=$('q').value.trim().toLowerCase();if(!q)return;const found=visible.filter(a=>[a.name,a.city,a.country,a.countryName,a.iata,a.icao].some(v=>(v||'').toLowerCase().includes(q))).slice(0,80);$('results').innerHTML=found.length?found.map((a,i)=>'<div class="result" data-i="'+i+'"><b>'+esc(a.name)+'</b><br><span class="muted">'+esc([a.city,a.countryName||a.country].filter(Boolean).join(', '))+' · '+esc(a.iata||a.icao||'')+'</span></div>').join('') : (lang==='ar'?'لم يتم العثور على مطار مطابق.':'No matching airport found.');[...$('results').querySelectorAll('.result')].forEach((el,i)=>el.onclick=()=>selectAirport(found[i]));}
+function search(){const q=$('q').value.trim().toLowerCase();if(!q)return;const found=visible.filter(a=>[a.name,a.city,a.country,a.countryName,a.iata,a.icao,a.ident,a.keywords].some(v=>(v||'').toLowerCase().includes(q))).slice(0,80);$('results').innerHTML=found.length?found.map((a,i)=>'<div class="result" data-i="'+i+'"><b>'+esc(a.name)+'</b><br><span class="muted">'+esc([a.city,a.countryName||a.country].filter(Boolean).join(', '))+' · '+esc(a.iata||a.icao||'')+'</span></div>').join('') : (lang==='ar'?'لم يتم العثور على مطار مطابق.':'No matching airport found.');[...$('results').querySelectorAll('.result')].forEach((el,i)=>el.onclick=()=>selectAirport(found[i]));}
 $('q').addEventListener('keydown',e=>{if(e.key==='Enter')search();});
 $('q').addEventListener('input',()=>{if($('q').value.trim().length>=2)search();else $('results').innerHTML='';});
 function selectAirport(a){selected=a;updateAirportDetails();updateAlertSources();map.setView([a.lat,a.lon],10);L.popup().setLatLng([a.lat,a.lon]).setContent('<b>'+esc(a.name)+'</b><br>'+esc(a.city||'')+' '+esc(a.countryName||a.country||'')+'<br>'+esc(a.iata||'')).openOn(map);$('nearby').textContent=(lang==='ar'?'المطار المختار: ':'Selected airport: ')+a.name+' — '+(a.city||'')+'. '+(lang==='ar'?'اختر نوع الخدمة أعلاه.':'Choose a service above.');}
@@ -34,27 +34,30 @@ function updateAirportDetails(){
  if(!selected){box.textContent=lang==='ar'?'اختر مطاراً لعرض بياناته.':'Select an airport to view its details.';return;}
  const a=selected,coords=a.lat.toFixed(5)+', '+a.lon.toFixed(5);
  const typeName=({large_airport:lang==='ar'?'مطار كبير':'Large airport',medium_airport:lang==='ar'?'مطار متوسط':'Medium airport',small_airport:lang==='ar'?'مطار صغير':'Small airport'})[a.type]||a.type||'—';
- const site=(a.website||'').trim(),safeSite=site.startsWith('https://')||site.startsWith('http://')?site:'';
+ const site=(a.website||'').trim(),safeSite=/^https?:\/\//i.test(site)?site:'';
+ const wiki=(a.wikipedia||'').trim(),safeWiki=/^https?:\/\//i.test(wiki)?wiki:'';
  const row=(label,value)=>'<div class="result"><b>'+label+':</b> '+esc(value||'—')+'</div>';
  box.innerHTML='<h3>'+esc(a.name)+'</h3>'+
  row(lang==='ar'?'المدينة':'City',a.city)+
  row(lang==='ar'?'الدولة':'Country',a.countryName||a.country)+
- row('IATA',a.iata)+row('ICAO',a.icao)+row(lang==='ar'?'رمز GPS':'GPS code',a.gps)+
- row(lang==='ar'?'الرمز المحلي':'Local code',a.local)+
+ row('IATA',a.iata)+row('ICAO',a.icao)+row(lang==='ar'?'المعرّف':'Airport identifier',a.ident)+
+ row(lang==='ar'?'رمز GPS':'GPS code',a.gps)+row(lang==='ar'?'الرمز المحلي':'Local code',a.local)+
  row(lang==='ar'?'نوع المطار':'Airport type',typeName)+
+ row(lang==='ar'?'رحلات مجدولة':'Scheduled service',a.scheduled==='yes'?(lang==='ar'?'نعم':'Yes'):a.scheduled==='no'?(lang==='ar'?'لا':'No'):'—')+
+ row(lang==='ar'?'القارة':'Continent',a.continent)+
  row(lang==='ar'?'الارتفاع (قدم)':'Elevation (ft)',a.elevation)+
  row(lang==='ar'?'الإحداثيات':'Coordinates',coords)+
  '<p><a href="https://www.google.com/maps?q='+a.lat+','+a.lon+'" target="_blank" rel="noopener noreferrer">'+(lang==='ar'?'فتح الموقع على خرائط Google':'Open location in Google Maps')+'</a></p>'+
- (safeSite?'<p><a href="'+esc(safeSite)+'" target="_blank" rel="noopener noreferrer">'+(lang==='ar'?'الموقع الرسمي للمطار':'Official airport website')+'</a></p>':'<p class="muted">'+(lang==='ar'?'الموقع الرسمي غير متوفر في قاعدة البيانات.':'Official website is not available in the dataset.')+'</p>')+
- '<p class="muted">'+(lang==='ar'?'المصدر: قاعدة بيانات OurAirports. قد لا تتوفر بيانات الاتصال أو تكون بعض الحقول فارغة.':'Source: OurAirports dataset. Contact details may be unavailable and some fields may be blank.')+'</p>';
+ (safeSite?'<p><a href="'+esc(safeSite)+'" target="_blank" rel="noopener noreferrer">'+(lang==='ar'?'الموقع الرسمي للمطار':'Official airport website')+'</a></p>':'')+
+ (safeWiki?'<p><a href="'+esc(safeWiki)+'" target="_blank" rel="noopener noreferrer">'+(lang==='ar'?'معلومات إضافية على ويكيبيديا':'More information on Wikipedia')+'</a></p>':'')+
+ '<p class="muted">'+(lang==='ar'?'المصدر: قاعدة بيانات OurAirports. قد لا تتوفر بعض الحقول أو تكون فارغة؛ تحقق من الموقع الرسمي قبل السفر.':'Source: OurAirports. Some fields may be unavailable; verify details with the official airport before travelling.')+'</p>';
 }
 function updateAlertSources(){
  const box=$('alertSources');
  if(!selected){box.textContent=lang==='ar'?'اختر مطاراً أولاً.':'Select an airport first.';return;}
  const q=[selected.name,selected.city,selected.countryName||selected.country,'airport delays disruption'].filter(Boolean).join(' ');
  const news='https://news.google.com/search?q='+encodeURIComponent(q);
- const site=(selected.website||'').trim();
- const safeSite=site.startsWith('https://')||site.startsWith('http://')?site:'';
+ const site=(selected.website||'').trim(),safeSite=/^https?:\/\//i.test(site)?site:'';
  const title=esc(selected.name)+' ('+esc(selected.iata||selected.icao||'')+')';
  box.innerHTML='<p><b>'+title+'</b></p>'+(safeSite?'<p><a href="'+esc(safeSite)+'" target="_blank" rel="noopener noreferrer">'+(lang==='ar'?'الموقع الرسمي للمطار':'Official airport website')+'</a></p>':'')+'<p><a href="'+news+'" target="_blank" rel="noopener noreferrer">'+(lang==='ar'?'ابحث عن آخر أخبار التأخير والاضطرابات':'Search latest delay and disruption news')+'</a></p><p class="muted">'+(lang==='ar'?'روابط خارجية للمراجعة فقط؛ نتائج الأخبار ليست تنبيهات مؤكدة أو مراقبة مباشرة.':'External reference links only; news results are not verified alerts or live monitoring.')+'</p>';
 }
@@ -64,10 +67,7 @@ function flightLinks(direction){
  const box=$('flightResults');
  if(!selected){box.textContent=lang==='ar'?'اختر مطاراً أولاً من البحث أو الخريطة.':'Select an airport from search or the map first.';return;}
  const code=(selected.iata||'').trim().toUpperCase();
- if(!/^[A-Z]{3}$/.test(code)){
-  box.textContent=lang==='ar'?'هذا المطار لا يحتوي على رمز IATA من 3 أحرف؛ لا يمكن إنشاء روابط الرحلات بدقة.':'This airport has no valid 3-letter IATA code, so flight links cannot be generated reliably.';
-  return;
- }
+ if(!/^[A-Z]{3}$/.test(code)){box.textContent=lang==='ar'?'هذا المطار لا يحتوي على رمز IATA من 3 أحرف؛ لا يمكن إنشاء روابط الرحلات بدقة.':'This airport has no valid 3-letter IATA code, so flight links cannot be generated reliably.';return;}
  const label=esc(selected.name)+' ('+esc(code)+')';
  const flightAware='https://www.flightaware.com/live/airport/'+encodeURIComponent(code)+'/'+(direction==='all'?'':direction);
  const radar='https://www.flightradar24.com/data/airports/'+encodeURIComponent(code.toLowerCase());
@@ -106,28 +106,16 @@ $('tagline').textContent=l==='ar'?'دليلك العالمي للمطارات و
 $('findTitle').textContent=l==='ar'?'البحث عن أي مطار في العالم':'Search any airport worldwide';
 $('searchBtn').textContent=l==='ar'?'بحث':'Search';
 $('q').placeholder=l==='ar'?'اسم المطار أو المدينة أو الدولة أو رمز IATA':'Airport, city, country or IATA code';
-$('allAirports').textContent=l==='ar'?'كل المطارات':'All airports';
-$('largeAirports').textContent=l==='ar'?'كبيرة':'Large';
-$('mediumAirports').textContent=l==='ar'?'متوسطة':'Medium';
-$('smallAirports').textContent=l==='ar'?'صغيرة':'Small';
-$('mapTitle').textContent=l==='ar'?'خريطة المطارات العالمية':'World airports map';
-$('airportInfoHeading').textContent=l==='ar'?'معلومات المطار المختار':'Selected airport details';
+$('allAirports').textContent=l==='ar'?'كل المطارات':'All airports';$('largeAirports').textContent=l==='ar'?'كبيرة':'Large';$('mediumAirports').textContent=l==='ar'?'متوسطة':'Medium';$('smallAirports').textContent=l==='ar'?'صغيرة':'Small';
+$('mapTitle').textContent=l==='ar'?'خريطة المطارات العالمية':'World airports map';$('airportInfoHeading').textContent=l==='ar'?'معلومات المطار المختار':'Selected airport details';
 if(selected)updateAirportDetails();else $('airportDetails').textContent=l==='ar'?'اختر مطاراً لعرض رموزه وموقعه وبياناته.':'Select an airport to view its codes, location and details.';
 $('nearTitle').textContent=l==='ar'?'🏨 الفنادق وسيارات الأجرة قرب المطار':'🏨 Hotels & taxis near airport';
 $('chooseText').textContent=l==='ar'?'اختر مطاراً من نتائج البحث أو اضغط على علامة في الخريطة، ثم ابحث عن الخدمات القريبة ضمن 5 كم.':'Select an airport from search results or the map, then find nearby services within 5 km.';
-$('hotelBtn').textContent=l==='ar'?'🏨 الفنادق':'🏨 Hotels';
-$('taxiBtn').textContent=l==='ar'?'🚕 سيارات الأجرة':'🚕 Taxis';
-$('rentalBtn').textContent=l==='ar'?'🚗 تأجير السيارات':'🚗 Car rentals';
-$('transportBtn').textContent=l==='ar'?'🚌 النقل العام':'🚌 Public transport';
-$('bothBtn').textContent=l==='ar'?'عرض الكل':'Show all';
-$('flightTitle').textContent=l==='ar'?'✈️ الرحلات الجوية':'✈️ Flight information';
-$('flightHint').textContent=l==='ar'?'اختر مطاراً أولاً، ثم افتح صفحات المغادرة أو الوصول لدى مزوّدي معلومات الرحلات.':'Select an airport first, then open departure or arrival pages from flight-information providers.';
-$('departuresBtn').textContent=l==='ar'?'🛫 المغادرة':'🛫 Departures';
-$('arrivalsBtn').textContent=l==='ar'?'🛬 الوصول':'🛬 Arrivals';
-$('allFlightsBtn').textContent=l==='ar'?'كل الرحلات':'All flights';
+$('hotelBtn').textContent=l==='ar'?'🏨 الفنادق':'🏨 Hotels';$('taxiBtn').textContent=l==='ar'?'🚕 سيارات الأجرة':'🚕 Taxis';$('rentalBtn').textContent=l==='ar'?'🚗 تأجير السيارات':'🚗 Car rentals';$('transportBtn').textContent=l==='ar'?'🚌 النقل العام':'🚌 Public transport';$('bothBtn').textContent=l==='ar'?'عرض الكل':'Show all';
+$('flightTitle').textContent=l==='ar'?'✈️ الرحلات الجوية':'✈️ Flight information';$('flightHint').textContent=l==='ar'?'اختر مطاراً أولاً، ثم افتح صفحات المغادرة أو الوصول لدى مزوّدي معلومات الرحلات.':'Select an airport first, then open departure or arrival pages from flight-information providers.';
+$('departuresBtn').textContent=l==='ar'?'🛫 المغادرة':'🛫 Departures';$('arrivalsBtn').textContent=l==='ar'?'🛬 الوصول':'🛬 Arrivals';$('allFlightsBtn').textContent=l==='ar'?'كل الرحلات':'All flights';
 $('flightDisclaimer').textContent=l==='ar'?'ستُفتح مصادر خارجية. توافر البيانات وتحديثها يخضعان لكل مزوّد؛ لا نعرضها كبيانات مباشرة داخل التطبيق.':'External sources will open. Data availability and freshness depend on each provider; this app does not present them as a live feed.';
-$('alertsTitle').textContent=l==='ar'?'🔔 تنبيهات المطارات والاضطرابات':'🔔 Airport disruption alerts';
-$('alertsHint').textContent=l==='ar'?'اختر مطاراً لعرض مصادر المتابعة.':'Select an airport to view monitoring sources.';
+$('alertsTitle').textContent=l==='ar'?'🔔 تنبيهات المطارات والاضطرابات':'🔔 Airport disruption alerts';$('alertsHint').textContent=l==='ar'?'اختر مطاراً لعرض مصادر المتابعة.':'Select an airport to view monitoring sources.';
 if(selected)updateAlertSources();else $('alertSources').textContent=l==='ar'?'لم يتم اختيار مطار بعد.':'No airport selected yet.';
 $('alertText').textContent=l==='ar'?'ميزة التنبيهات الحية والإشعارات الفورية لم تُربط بعد بمصدر موثوق. لا توجد حالياً مراقبة مؤكدة للإضرابات أو التأخيرات؛ لن نعرض معلومات غير متحققة على أنها مباشرة.':'Live alerts and push notifications are not connected to a verified source yet. Strikes and delays are not currently monitored; unverified information will not be presented as live.';
 }
