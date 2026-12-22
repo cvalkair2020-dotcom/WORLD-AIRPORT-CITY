@@ -31,6 +31,20 @@ $('q').addEventListener('input',()=>{if($('q').value.trim().length>=2)search();e
 function selectAirport(a){selected=a;map.setView([a.lat,a.lon],10);L.popup().setLatLng([a.lat,a.lon]).setContent('<b>'+esc(a.name)+'</b><br>'+esc(a.city||'')+' '+esc(a.countryName||a.country||'')+'<br>'+esc(a.iata||'')).openOn(map);$('nearby').textContent=(lang==='ar'?'المطار المختار: ':'Selected airport: ')+a.name+' — '+(a.city||'')+'. '+(lang==='ar'?'اختر نوع الخدمة أعلاه.':'Choose a service above.');}
 function drawMarkers(){layers.forEach(l=>map.removeLayer(l));layers=[];const sample=visible.filter(a=>a.type==='large_airport');sample.forEach(a=>{const m=L.circleMarker([a.lat,a.lon],{radius:5,color:'#087ac5',fillOpacity:.8}).addTo(map);m.bindPopup('<b>'+esc(a.name)+'</b><br>'+esc(a.city||'')+', '+esc(a.countryName||a.country||''));m.on('click',()=>selectAirport(a));layers.push(m);});}
 const oldApply=applyFilter;applyFilter=function(){oldApply();drawMarkers();};
+function flightLinks(direction){
+ const box=$('flightResults');
+ if(!selected){box.textContent=lang==='ar'?'اختر مطاراً أولاً من البحث أو الخريطة.':'Select an airport from search or the map first.';return;}
+ const code=(selected.iata||'').trim().toUpperCase();
+ if(!/^[A-Z]{3}$/.test(code)){
+  box.textContent=lang==='ar'?'هذا المطار لا يحتوي على رمز IATA من 3 أحرف؛ لا يمكن إنشاء روابط الرحلات بدقة.':'This airport has no valid 3-letter IATA code, so flight links cannot be generated reliably.';
+  return;
+ }
+ const label=esc(selected.name)+' ('+esc(code)+')';
+ const flightAware='https://www.flightaware.com/live/airport/'+encodeURIComponent(code)+'/'+(direction==='all'?'':direction);
+ const radar='https://www.flightradar24.com/data/airports/'+encodeURIComponent(code.toLowerCase());
+ const directionName=direction==='departures'?(lang==='ar'?'المغادرة':'Departures'):direction==='arrivals'?(lang==='ar'?'الوصول':'Arrivals'):(lang==='ar'?'كل الرحلات':'All flights');
+ box.innerHTML='<p><b>'+label+' · '+directionName+'</b></p><p><a href="'+flightAware+'" target="_blank" rel="noopener noreferrer">FlightAware</a> · <a href="'+radar+'" target="_blank" rel="noopener noreferrer">Flightradar24</a></p><p class="muted">'+(lang==='ar'?'هذه روابط لمزوّدي معلومات خارجيين؛ قد تتطلب بعض التفاصيل اشتراكاً أو لا تكون متاحة لكل المطارات.':'These are external flight-information providers; some details may require a subscription or may not be available for every airport.')+'</p>';
+}
 async function nearby(kind){
  if(!selected){$('nearby').textContent=lang==='ar'?'اختر مطاراً أولاً.':'Select an airport first.';return;}
  $('nearby').textContent=lang==='ar'?'جارٍ البحث عن الخدمات القريبة…':'Searching nearby places…';
@@ -70,6 +84,12 @@ $('chooseText').textContent=l==='ar'?'اختر مطاراً من نتائج ال
 $('hotelBtn').textContent=l==='ar'?'🏨 الفنادق':'🏨 Hotels';
 $('taxiBtn').textContent=l==='ar'?'🚕 سيارات الأجرة':'🚕 Taxis';
 $('bothBtn').textContent=l==='ar'?'عرض الكل':'Show all';
+$('flightTitle').textContent=l==='ar'?'✈️ الرحلات الجوية':'✈️ Flight information';
+$('flightHint').textContent=l==='ar'?'اختر مطاراً أولاً، ثم افتح صفحات المغادرة أو الوصول لدى مزوّدي معلومات الرحلات.':'Select an airport first, then open departure or arrival pages from flight-information providers.';
+$('departuresBtn').textContent=l==='ar'?'🛫 المغادرة':'🛫 Departures';
+$('arrivalsBtn').textContent=l==='ar'?'🛬 الوصول':'🛬 Arrivals';
+$('allFlightsBtn').textContent=l==='ar'?'كل الرحلات':'All flights';
+$('flightDisclaimer').textContent=l==='ar'?'ستُفتح مصادر خارجية. توافر البيانات وتحديثها يخضعان لكل مزوّد؛ لا نعرضها كبيانات مباشرة داخل التطبيق.':'External sources will open. Data availability and freshness depend on each provider; this app does not present them as a live feed.';
 $('alertsTitle').textContent=l==='ar'?'🔔 تنبيهات المطارات والاضطرابات':'🔔 Airport disruption alerts';
 $('alertText').textContent=l==='ar'?'ميزة التنبيهات الحية والإشعارات الفورية لم تُربط بعد بمصدر موثوق. لا توجد حالياً مراقبة مؤكدة للإضرابات أو التأخيرات؛ لن نعرض معلومات غير متحققة على أنها مباشرة.':'Live alerts and push notifications are not connected to a verified source yet. Strikes and delays are not currently monitored; unverified information will not be presented as live.';
 }
