@@ -167,6 +167,7 @@ async function nearby(kind){
 }
 function setLang(l){
 lang=l;
+const installButton=$('installAppBtn');if(installButton&&!installButton.disabled)installButton.textContent=l==='ar'?'📲 تثبيت الموقع':'📲 Install app';
 $('shown').textContent=visible.length.toLocaleString()+(l==='ar'?' مطار معروض':' airports shown');document.documentElement.lang=l;document.documentElement.dir=l==='ar'?'rtl':'ltr';
 $('tagline').textContent=l==='ar'?'دليلك العالمي للمطارات والمدن والخدمات القريبة':'Your global guide to airports, cities and nearby services';
 $('findTitle').textContent=l==='ar'?'البحث عن أي مطار في العالم':'Search any airport worldwide';
@@ -197,7 +198,7 @@ if(installToolbar){
  installButton.type='button';
  installButton.className='secondary';
  installButton.id='installAppBtn';
- installButton.textContent='📲 تثبيت الموقع';
+ installButton.textContent=lang==='ar'?'📲 تثبيت الموقع':'📲 Install app';
  installToolbar.appendChild(installButton);
  window.addEventListener('beforeinstallprompt',event=>{
   event.preventDefault();
