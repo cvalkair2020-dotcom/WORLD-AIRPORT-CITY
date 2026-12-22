@@ -24,8 +24,8 @@ async function load(){
   $('results').textContent=lang==='ar'?'تعذر تحميل قاعدة بيانات المطارات العالمية.':'The global airport dataset could not be loaded.';
  }
 }
-function applyFilter(){const f=$('sizeFilter').value;visible=airports.filter(a=>f==='all'||a.type===f+'_airport');$('shown').textContent=visible.length.toLocaleString()+' shown';}
-function search(){const q=$('q').value.trim().toLowerCase();if(!q)return;const found=visible.filter(a=>[a.name,a.city,a.country,a.countryName,a.iata,a.icao].some(v=>(v||'').toLowerCase().includes(q))).slice(0,80);$('results').innerHTML=found.length?found.map((a,i)=>'<div class="result" data-i="'+i+'"><b>'+esc(a.name)+'</b><br><span class="muted">'+esc([a.city,a.countryName||a.country].filter(Boolean).join(', '))+' · '+esc(a.iata||a.icao||'')+'</span></div>').join(''):'لم يتم العثور على مطار مطابق.';[...$('results').querySelectorAll('.result')].forEach((el,i)=>el.onclick=()=>selectAirport(found[i]));}
+function applyFilter(){const f=$('sizeFilter').value;visible=airports.filter(a=>f==='all'||a.type===f+'_airport');$('shown').textContent=visible.length.toLocaleString()+(lang==='ar'?' مطار معروض':' airports shown');}
+function search(){const q=$('q').value.trim().toLowerCase();if(!q)return;const found=visible.filter(a=>[a.name,a.city,a.country,a.countryName,a.iata,a.icao].some(v=>(v||'').toLowerCase().includes(q))).slice(0,80);$('results').innerHTML=found.length?found.map((a,i)=>'<div class="result" data-i="'+i+'"><b>'+esc(a.name)+'</b><br><span class="muted">'+esc([a.city,a.countryName||a.country].filter(Boolean).join(', '))+' · '+esc(a.iata||a.icao||'')+'</span></div>').join('') : (lang==='ar'?'لم يتم العثور على مطار مطابق.':'No matching airport found.');[...$('results').querySelectorAll('.result')].forEach((el,i)=>el.onclick=()=>selectAirport(found[i]));}
 $('q').addEventListener('keydown',e=>{if(e.key==='Enter')search();});
 $('q').addEventListener('input',()=>{if($('q').value.trim().length>=2)search();else $('results').innerHTML='';});
 function selectAirport(a){selected=a;updateAirportDetails();updateAlertSources();map.setView([a.lat,a.lon],10);L.popup().setLatLng([a.lat,a.lon]).setContent('<b>'+esc(a.name)+'</b><br>'+esc(a.city||'')+' '+esc(a.countryName||a.country||'')+'<br>'+esc(a.iata||'')).openOn(map);$('nearby').textContent=(lang==='ar'?'المطار المختار: ':'Selected airport: ')+a.name+' — '+(a.city||'')+'. '+(lang==='ar'?'اختر نوع الخدمة أعلاه.':'Choose a service above.');}
@@ -100,7 +100,8 @@ async function nearby(kind){
  }catch(e){$('nearby').textContent=lang==='ar'?'تعذر الوصول إلى خدمة البحث الآن. حاول لاحقاً.':'Nearby search is temporarily unavailable. Please try again.';}
 }
 function setLang(l){
-lang=l;document.documentElement.lang=l;document.documentElement.dir=l==='ar'?'rtl':'ltr';
+lang=l;
+$('shown').textContent=visible.length.toLocaleString()+(l==='ar'?' مطار معروض':' airports shown');document.documentElement.lang=l;document.documentElement.dir=l==='ar'?'rtl':'ltr';
 $('tagline').textContent=l==='ar'?'دليلك العالمي للمطارات والمدن والخدمات القريبة':'Your global guide to airports, cities and nearby services';
 $('findTitle').textContent=l==='ar'?'البحث عن أي مطار في العالم':'Search any airport worldwide';
 $('searchBtn').textContent=l==='ar'?'بحث':'Search';
