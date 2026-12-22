@@ -2,6 +2,25 @@ const CSV='https://raw.githubusercontent.com/davidmegginson/ourairports-data/mai
 const map=L.map('map').setView([25,10],2);L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap'}).addTo(map);
 let airports=[],visible=[],selected=null,lang='ar',layers=[];
 let favorites=JSON.parse(localStorage.getItem('wac_favorites')||'[]');
+
+let partners=JSON.parse(localStorage.getItem('wac_partner_drafts')||'[]');
+function renderPartners(){
+ const box=$('partnerList');if(!box)return;
+ if(!partners.length){box.textContent=lang==='ar'?'لا توجد شركات مضافة على هذا الجهاز بعد.':'No businesses added on this device yet.';return;}
+ box.innerHTML=partners.map((p,i)=>'<div class="result"><b>'+esc(p.name)+'</b><br><span class="muted">'+esc(p.categoryLabel)+' · '+esc(p.city)+' · '+esc(p.airport||'')+'</span><br>'+esc(p.contact)+'<br><button class="secondary" data-partner-remove="'+i+'">'+(lang==='ar'?'حذف':'Remove')+'</button></div>').join('');
+ [...box.querySelectorAll('[data-partner-remove]')].forEach(b=>b.onclick=()=>{partners.splice(+b.dataset.partnerRemove,1);localStorage.setItem('wac_partner_drafts',JSON.stringify(partners));renderPartners();});
+}
+function addPartner(event){
+ event.preventDefault();
+ const name=$('partnerName').value.trim(),city=$('partnerCity').value.trim(),contact=$('partnerContact').value.trim();
+ if(!name||!city||!contact){$('partnerStatus').textContent=lang==='ar'?'يرجى إدخال اسم الشركة والمدينة ووسيلة الاتصال.':'Please enter business name, city and contact.';return;}
+ const category=$('partnerCategory').value,categoryLabel=category==='hotel'?(lang==='ar'?'فندق':'Hotel'):category==='taxi'?(lang==='ar'?'سيارات أجرة':'Taxi company'):(lang==='ar'?'تأجير سيارات':'Car rental');
+ partners.unshift({name,city,contact,category,categoryLabel,airport:$('partnerAirport').value.trim(),description:$('partnerDescription').value.trim(),createdAt:new Date().toISOString()});
+ localStorage.setItem('wac_partner_drafts',JSON.stringify(partners));$('partnerForm').reset();
+ $('partnerStatus').textContent=lang==='ar'?'تم الحفظ على هذا الجهاز فقط، ولم تُرسل البيانات إلى خادم.':'Saved on this device only; no data was sent to a server.';
+ renderPartners();
+}
+
 const $=id=>document.getElementById(id);
 function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 function parseCSV(line){let out=[],v='',q=false;for(let i=0;i<line.length;i++){let c=line[i];if(c==='"'&&line[i+1]==='"'&&q){v+='"';i++;}else if(c==='"')q=!q;else if(c===','&&!q){out.push(v);v='';}else v+=c;}out.push(v);return out;}
@@ -127,6 +146,7 @@ $('allAirports').textContent=l==='ar'?'كل المطارات':'All airports';$('
 $('mapTitle').textContent=l==='ar'?'خريطة المطارات العالمية':'World airports map';$('airportInfoHeading').textContent=l==='ar'?'معلومات المطار المختار':'Selected airport details';
 if(selected)updateAirportDetails();else $('airportDetails').textContent=l==='ar'?'اختر مطاراً لعرض رموزه وموقعه وبياناته.':'Select an airport to view its codes, location and details.';
  $('favoritesTitle').textContent=l==='ar'?'⭐ المطارات المحفوظة':'⭐ Saved airports';renderFavorites();
+ $('partnersTitle').textContent=l==='ar'?'🏢 تسجيل الشركات والخدمات':'🏢 Business registration';$('partnerNameLabel').textContent=l==='ar'?'اسم الشركة':'Business name';$('partnerCityLabel').textContent=l==='ar'?'المدينة':'City';$('partnerAirportLabel').textContent=l==='ar'?'المطار القريب (اختياري)':'Nearby airport (optional)';$('partnerContactLabel').textContent=l==='ar'?'الهاتف أو البريد الإلكتروني':'Phone or email';$('partnerDescriptionLabel').textContent=l==='ar'?'وصف الخدمات (اختياري)':'Service description (optional)';$('partnerSubmit').textContent=l==='ar'?'حفظ بيانات الشركة':'Save business details';$('partnerPrivacy').textContent=l==='ar'?'الحفظ محلي على هذا الجهاز فقط، وليس تسجيلاً عاماً.':'Saved locally on this device only; not a public registration.';renderPartners();
 $('nearTitle').textContent=l==='ar'?'🏨 الفنادق وسيارات الأجرة قرب المطار':'🏨 Hotels & taxis near airport';
 $('chooseText').textContent=l==='ar'?'اختر مطاراً من نتائج البحث أو اضغط على علامة في الخريطة، ثم ابحث عن الخدمات القريبة ضمن 5 كم.':'Select an airport from search results or the map, then find nearby services within 5 km.';
 $('hotelBtn').textContent=l==='ar'?'🏨 الفنادق':'🏨 Hotels';$('taxiBtn').textContent=l==='ar'?'🚕 سيارات الأجرة':'🚕 Taxis';$('rentalBtn').textContent=l==='ar'?'🚗 تأجير السيارات':'🚗 Car rentals';$('transportBtn').textContent=l==='ar'?'🚌 النقل العام':'🚌 Public transport';$('bothBtn').textContent=l==='ar'?'عرض الكل':'Show all';
@@ -137,5 +157,5 @@ $('alertsTitle').textContent=l==='ar'?'🔔 تنبيهات المطارات وا
 if(selected)updateAlertSources();else $('alertSources').textContent=l==='ar'?'لم يتم اختيار مطار بعد.':'No airport selected yet.';
 $('alertText').textContent=l==='ar'?'ميزة التنبيهات الحية والإشعارات الفورية لم تُربط بعد بمصدر موثوق. لا توجد حالياً مراقبة مؤكدة للإضرابات أو التأخيرات؛ لن نعرض معلومات غير متحققة على أنها مباشرة.':'Live alerts and push notifications are not connected to a verified source yet. Strikes and delays are not currently monitored; unverified information will not be presented as live.';
 }
-renderFavorites();
+renderFavorites();renderPartners();$('partnerForm').addEventListener('submit',addPartner);
 load();
