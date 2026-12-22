@@ -4,13 +4,32 @@ let airports=[],visible=[],selected=null,lang='ar',layers=[];
 const $=id=>document.getElementById(id);
 function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 function parseCSV(line){let out=[],v='',q=false;for(let i=0;i<line.length;i++){let c=line[i];if(c==='"'&&line[i+1]==='"'&&q){v+='"';i++;}else if(c==='"')q=!q;else if(c===','&&!q){out.push(v);v='';}else v+=c;}out.push(v);return out;}
-async function load(){try{const r=await fetch(CSV);if(!r.ok)throw Error('CSV');const t=await r.text();const lines=t.split(/\r?\n/);const h=parseCSV(lines.shift());const ix=Object.fromEntries(h.map((x,i)=>[x,i]));airports=lines.map(line=>{const a=parseCSV(line);return {name:a[ix.name],city:a[ix.municipality],country:a[ix.iso_country],iata:a[ix.iata_code],icao:a[ix.icao_code],type:a[ix.type],lat:+a[ix.latitude_deg],lon:+a[ix.longitude_deg]};}).filter(a=>a.name&&Number.isFinite(a.lat)&&Number.isFinite(a.lon)&&['large_airport','medium_airport','small_airport'].includes(a.type));$('count').textContent=airports.length.toLocaleString()+' airports loaded';applyFilter();}catch(e){$('count').textContent='تعذر تحميل قاعدة البيانات. تحقق من اتصال الإنترنت.';$('results').textContent='The global airport dataset could not be loaded.';}}
+let countryNames={};
+async function load(){
+ try{
+  const [airportResponse,countryResponse]=await Promise.all([fetch(CSV),fetch('https://raw.githubusercontent.com/davidmegginson/ourairports-data/main/countries.csv')]);
+  if(!airportResponse.ok)throw Error('Airport CSV');
+  const airportText=await airportResponse.text();
+  if(countryResponse.ok){
+   const countryText=await countryResponse.text();
+   const countryLines=countryText.split(/\r?\n/),countryHeader=parseCSV(countryLines.shift()),countryIx=Object.fromEntries(countryHeader.map((x,i)=>[x,i]));
+   countryLines.forEach(line=>{if(!line.trim())return;const row=parseCSV(line),code=row[countryIx.code],name=row[countryIx.name];if(code&&name)countryNames[code]=name;});
+  }
+  const lines=airportText.split(/\r?\n/),h=parseCSV(lines.shift()),ix=Object.fromEntries(h.map((x,i)=>[x,i]));
+  airports=lines.map(line=>{const a=parseCSV(line),code=a[ix.iso_country];return {name:a[ix.name],city:a[ix.municipality],country:code,countryName:countryNames[code]||code,iata:a[ix.iata_code],icao:a[ix.icao_code],type:a[ix.type],lat:+a[ix.latitude_deg],lon:+a[ix.longitude_deg]};}).filter(a=>a.name&&Number.isFinite(a.lat)&&Number.isFinite(a.lon)&&['large_airport','medium_airport','small_airport'].includes(a.type));
+  $('count').textContent=airports.length.toLocaleString()+(lang==='ar'?' مطاراً تم تحميلها':' airports loaded');
+  applyFilter();
+ }catch(e){
+  $('count').textContent=lang==='ar'?'تعذر تحميل قاعدة البيانات. تحقق من اتصال الإنترنت.':'Could not load the airport database. Check your internet connection.';
+  $('results').textContent=lang==='ar'?'تعذر تحميل قاعدة بيانات المطارات العالمية.':'The global airport dataset could not be loaded.';
+ }
+}
 function applyFilter(){const f=$('sizeFilter').value;visible=airports.filter(a=>f==='all'||a.type===f+'_airport');$('shown').textContent=visible.length.toLocaleString()+' shown';}
-function search(){const q=$('q').value.trim().toLowerCase();if(!q)return;const found=visible.filter(a=>[a.name,a.city,a.country,a.iata,a.icao].some(v=>(v||'').toLowerCase().includes(q))).slice(0,80);$('results').innerHTML=found.length?found.map((a,i)=>'<div class="result" data-i="'+i+'"><b>'+esc(a.name)+'</b><br><span class="muted">'+esc([a.city,a.country].filter(Boolean).join(', '))+' · '+esc(a.iata||a.icao||'')+'</span></div>').join(''):'لم يتم العثور على مطار مطابق.';[...$('results').querySelectorAll('.result')].forEach((el,i)=>el.onclick=()=>selectAirport(found[i]));}
+function search(){const q=$('q').value.trim().toLowerCase();if(!q)return;const found=visible.filter(a=>[a.name,a.city,a.country,a.countryName,a.iata,a.icao].some(v=>(v||'').toLowerCase().includes(q))).slice(0,80);$('results').innerHTML=found.length?found.map((a,i)=>'<div class="result" data-i="'+i+'"><b>'+esc(a.name)+'</b><br><span class="muted">'+esc([a.city,a.countryName||a.country].filter(Boolean).join(', '))+' · '+esc(a.iata||a.icao||'')+'</span></div>').join(''):'لم يتم العثور على مطار مطابق.';[...$('results').querySelectorAll('.result')].forEach((el,i)=>el.onclick=()=>selectAirport(found[i]));}
 $('q').addEventListener('keydown',e=>{if(e.key==='Enter')search();});
 $('q').addEventListener('input',()=>{if($('q').value.trim().length>=2)search();else $('results').innerHTML='';});
-function selectAirport(a){selected=a;map.setView([a.lat,a.lon],10);L.popup().setLatLng([a.lat,a.lon]).setContent('<b>'+esc(a.name)+'</b><br>'+esc(a.city||'')+' '+esc(a.country||'')+'<br>'+esc(a.iata||'')).openOn(map);$('nearby').textContent=(lang==='ar'?'المطار المختار: ':'Selected airport: ')+a.name+' — '+(a.city||'')+'. '+(lang==='ar'?'اختر نوع الخدمة أعلاه.':'Choose a service above.');}
-function drawMarkers(){layers.forEach(l=>map.removeLayer(l));layers=[];const sample=visible.filter(a=>a.type==='large_airport');sample.forEach(a=>{const m=L.circleMarker([a.lat,a.lon],{radius:5,color:'#087ac5',fillOpacity:.8}).addTo(map);m.bindPopup('<b>'+esc(a.name)+'</b><br>'+esc(a.city||'')+', '+esc(a.country||''));m.on('click',()=>selectAirport(a));layers.push(m);});}
+function selectAirport(a){selected=a;map.setView([a.lat,a.lon],10);L.popup().setLatLng([a.lat,a.lon]).setContent('<b>'+esc(a.name)+'</b><br>'+esc(a.city||'')+' '+esc(a.countryName||a.country||'')+'<br>'+esc(a.iata||'')).openOn(map);$('nearby').textContent=(lang==='ar'?'المطار المختار: ':'Selected airport: ')+a.name+' — '+(a.city||'')+'. '+(lang==='ar'?'اختر نوع الخدمة أعلاه.':'Choose a service above.');}
+function drawMarkers(){layers.forEach(l=>map.removeLayer(l));layers=[];const sample=visible.filter(a=>a.type==='large_airport');sample.forEach(a=>{const m=L.circleMarker([a.lat,a.lon],{radius:5,color:'#087ac5',fillOpacity:.8}).addTo(map);m.bindPopup('<b>'+esc(a.name)+'</b><br>'+esc(a.city||'')+', '+esc(a.countryName||a.country||''));m.on('click',()=>selectAirport(a));layers.push(m);});}
 const oldApply=applyFilter;applyFilter=function(){oldApply();drawMarkers();};
 async function nearby(kind){
  if(!selected){$('nearby').textContent=lang==='ar'?'اختر مطاراً أولاً.':'Select an airport first.';return;}
