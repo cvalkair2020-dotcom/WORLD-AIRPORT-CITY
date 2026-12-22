@@ -67,6 +67,7 @@ async function load(){
   }
   const lines=airportText.split(/\r?\n/),h=parseCSV(lines.shift()),ix=Object.fromEntries(h.map((x,i)=>[x,i]));
   airports=lines.map(line=>{const a=parseCSV(line),code=a[ix.iso_country];return {name:a[ix.name],city:a[ix.municipality],country:code,countryName:countryNames[code]||code,iata:a[ix.iata_code],icao:a[ix.icao_code],ident:a[ix.ident],website:a[ix.home_link],wikipedia:a[ix.wikipedia_link],gps:a[ix.gps_code],local:a[ix.local_code],elevation:a[ix.elevation_ft],type:a[ix.type],scheduled:a[ix.scheduled_service],continent:a[ix.continent],keywords:a[ix.keywords],lat:+a[ix.latitude_deg],lon:+a[ix.longitude_deg]};}).filter(a=>a.name&&Number.isFinite(a.lat)&&Number.isFinite(a.lon)&&['large_airport','medium_airport','small_airport'].includes(a.type));
+  populateCountryFilter();
   $('count').textContent=airports.length.toLocaleString()+(lang==='ar'?' مطاراً تم تحميلها':' airports loaded');
   applyFilter();
  }catch(e){
@@ -74,7 +75,20 @@ async function load(){
   $('results').textContent=lang==='ar'?'تعذر تحميل قاعدة بيانات المطارات العالمية.':'The global airport dataset could not be loaded.';
  }
 }
-function applyFilter(){const f=$('sizeFilter').value;visible=airports.filter(a=>f==='all'||a.type===f+'_airport');$('shown').textContent=visible.length.toLocaleString()+(lang==='ar'?' مطار معروض':' airports shown');}
+function populateCountryFilter(){
+ const select=$('countryFilter');if(!select)return;
+ const current=select.value;
+ const countries=[...new Map(airports.filter(a=>a.country).map(a=>[a.country,{code:a.country,name:a.countryName||a.country}])).values()].sort((a,b)=>a.name.localeCompare(b.name));
+ select.innerHTML='';
+ const all=document.createElement('option');all.value='all';all.id='allCountries';all.textContent=lang==='ar'?'كل الدول':'All countries';select.appendChild(all);
+ countries.forEach(country=>{const option=document.createElement('option');option.value=country.code;option.textContent=country.name+' ('+country.code+')';select.appendChild(option);});
+ if(countries.some(c=>c.code===current))select.value=current;
+}
+function applyFilter(){
+ const size=$('sizeFilter').value,country=$('countryFilter')?.value||'all';
+ visible=airports.filter(a=>(size==='all'||a.type===size+'_airport')&&(country==='all'||a.country===country));
+ $('shown').textContent=visible.length.toLocaleString()+(lang==='ar'?' مطار معروض':' airports shown');
+}
 function search(){const q=$('q').value.trim().toLowerCase();if(!q)return;const found=visible.filter(a=>[a.name,a.city,a.country,a.countryName,a.iata,a.icao,a.ident,a.keywords].some(v=>(v||'').toLowerCase().includes(q))).slice(0,80);$('results').innerHTML=found.length?found.map((a,i)=>'<div class="result" data-i="'+i+'"><b>'+esc(a.name)+'</b><br><span class="muted">'+esc([a.city,a.countryName||a.country].filter(Boolean).join(', '))+' · '+esc(a.iata||a.icao||'')+'</span></div>').join('') : (lang==='ar'?'لم يتم العثور على مطار مطابق.':'No matching airport found.');[...$('results').querySelectorAll('.result')].forEach((el,i)=>el.onclick=()=>selectAirport(found[i]));}
 $('q').addEventListener('keydown',e=>{if(e.key==='Enter')search();});
 $('q').addEventListener('input',()=>{if($('q').value.trim().length>=2)search();else $('results').innerHTML='';});
@@ -198,7 +212,7 @@ $('tagline').textContent=l==='ar'?'دليلك العالمي للمطارات و
 $('findTitle').textContent=l==='ar'?'البحث عن أي مطار في العالم':'Search any airport worldwide';
 $('searchBtn').textContent=l==='ar'?'بحث':'Search';
 $('q').placeholder=l==='ar'?'اسم المطار أو المدينة أو الدولة أو رمز IATA':'Airport, city, country or IATA code';
-$('allAirports').textContent=l==='ar'?'كل المطارات':'All airports';$('largeAirports').textContent=l==='ar'?'كبيرة':'Large';$('mediumAirports').textContent=l==='ar'?'متوسطة':'Medium';$('smallAirports').textContent=l==='ar'?'صغيرة':'Small';
+$('allAirports').textContent=l==='ar'?'كل المطارات':'All airports';$('allCountries').textContent=l==='ar'?'كل الدول':'All countries';$('largeAirports').textContent=l==='ar'?'كبيرة':'Large';$('mediumAirports').textContent=l==='ar'?'متوسطة':'Medium';$('smallAirports').textContent=l==='ar'?'صغيرة':'Small';
 $('mapTitle').textContent=l==='ar'?'خريطة المطارات العالمية':'World airports map';$('airportInfoHeading').textContent=l==='ar'?'معلومات المطار المختار':'Selected airport details';
 if(selected)updateAirportDetails();else $('airportDetails').textContent=l==='ar'?'اختر مطاراً لعرض رموزه وموقعه وبياناته.':'Select an airport to view its codes, location and details.';
  $('favoritesTitle').textContent=l==='ar'?'⭐ المطارات المحفوظة':'⭐ Saved airports';$('favoritesExport').textContent=l==='ar'?'تصدير المحفوظات':'Export favorites';$('favoritesImport').textContent=l==='ar'?'استيراد المحفوظات':'Import favorites';renderFavorites();
