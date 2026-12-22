@@ -35,7 +35,7 @@ function updateAlertSources(){
  const q=[selected.name,selected.city,selected.countryName||selected.country,'airport delays disruption'].filter(Boolean).join(' ');
  const news='https://news.google.com/search?q='+encodeURIComponent(q);
  const site=(selected.website||'').trim();
- const safeSite=/^https?:\\/\\//i.test(site)?site:'';
+ const safeSite=site.startsWith('https://')||site.startsWith('http://')?site:'';
  const title=esc(selected.name)+' ('+esc(selected.iata||selected.icao||'')+')';
  box.innerHTML='<p><b>'+title+'</b></p>'+(safeSite?'<p><a href="'+esc(safeSite)+'" target="_blank" rel="noopener noreferrer">'+(lang==='ar'?'الموقع الرسمي للمطار':'Official airport website')+'</a></p>':'')+'<p><a href="'+news+'" target="_blank" rel="noopener noreferrer">'+(lang==='ar'?'ابحث عن آخر أخبار التأخير والاضطرابات':'Search latest delay and disruption news')+'</a></p><p class="muted">'+(lang==='ar'?'روابط خارجية للمراجعة فقط؛ نتائج الأخبار ليست تنبيهات مؤكدة أو مراقبة مباشرة.':'External reference links only; news results are not verified alerts or live monitoring.')+'</p>';
 }
