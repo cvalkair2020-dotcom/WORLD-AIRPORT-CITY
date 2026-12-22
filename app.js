@@ -189,3 +189,6 @@ $('alertText').textContent=l==='ar'?'ميزة التنبيهات الحية وا
 }
 renderFavorites();renderPartners();$('partnerForm').addEventListener('submit',addPartner);
 load();
+if('serviceWorker' in navigator && location.protocol==='https:'){
+ window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
+}
