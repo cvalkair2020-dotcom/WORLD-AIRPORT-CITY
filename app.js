@@ -189,6 +189,38 @@ $('alertText').textContent=l==='ar'?'ميزة التنبيهات الحية وا
 }
 renderFavorites();renderPartners();$('partnerForm').addEventListener('submit',addPartner);
 load();
+// Installable app experience
+let deferredInstallPrompt=null;
+const installToolbar=document.querySelector('.toolbar');
+if(installToolbar){
+ const installButton=document.createElement('button');
+ installButton.type='button';
+ installButton.className='secondary';
+ installButton.id='installAppBtn';
+ installButton.textContent='📲 تثبيت الموقع';
+ installToolbar.appendChild(installButton);
+ window.addEventListener('beforeinstallprompt',event=>{
+  event.preventDefault();
+  deferredInstallPrompt=event;
+  installButton.hidden=false;
+ });
+ window.addEventListener('appinstalled',()=>{
+  deferredInstallPrompt=null;
+  installButton.textContent='✓ تم التثبيت';
+  installButton.disabled=true;
+ });
+ installButton.addEventListener('click',async()=>{
+  if(deferredInstallPrompt){
+   deferredInstallPrompt.prompt();
+   await deferredInstallPrompt.userChoice;
+   deferredInstallPrompt=null;
+  }else if(/iphone|ipad|ipod/i.test(navigator.userAgent)){
+   alert('لتثبيت الموقع على iPhone أو iPad: اضغط مشاركة في Safari ثم اختر إضافة إلى الشاشة الرئيسية.');
+  }else{
+   alert('إذا كان المتصفح يدعم التثبيت، افتح قائمة المتصفح واختر تثبيت التطبيق أو إضافة إلى الشاشة الرئيسية.');
+  }
+ });
+}
 if('serviceWorker' in navigator && location.protocol==='https:'){
  window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
 }
