@@ -18,6 +18,28 @@ function exportPartners(){
  link.href=url;link.download='world-airport-city-business-backup.json';document.body.appendChild(link);link.click();link.remove();URL.revokeObjectURL(url);
  $('partnerStatus').textContent=lang==='ar'?'تم تجهيز نسخة احتياطية من بيانات الشركات على هذا الجهاز.':'Business backup file generated on this device.';
 }
+function importPartners(event){
+ const file=event.target.files&&event.target.files[0];
+ if(!file)return;
+ if(file.size>5*1024*1024){$('partnerStatus').textContent=lang==='ar'?'حجم الملف أكبر من 5 ميغابايت.':'File is larger than 5 MB.';event.target.value='';return;}
+ const reader=new FileReader();
+ reader.onload=()=>{
+  try{
+   const payload=JSON.parse(String(reader.result||''));
+   const rows=Array.isArray(payload)?payload:payload&&payload.type==='local-business-backup'&&Array.isArray(payload.businesses)?payload.businesses:null;
+   if(!rows||rows.length>5000||rows.some(p=>!p||typeof p.name!=='string'||typeof p.city!=='string'||typeof p.contact!=='string'||!['hotel','taxi','rental'].includes(p.category))){
+    throw Error('Invalid backup format');
+   }
+   const clean=rows.map(p=>({name:p.name.slice(0,100),city:p.city.slice(0,100),contact:p.contact.slice(0,160),category:p.category,categoryLabel:p.categoryLabel||p.category,airport:typeof p.airport==='string'?p.airport.slice(0,100):'',description:typeof p.description==='string'?p.description.slice(0,500):'',createdAt:p.createdAt||new Date().toISOString()}));
+   if(!window.confirm(lang==='ar'?'سيتم استبدال قائمة الشركات الحالية بالنسخة المستوردة. هل تريد المتابعة؟':'This will replace the current business list with the imported backup. Continue?'))return;
+   localStorage.setItem('wac_partner_drafts',JSON.stringify(clean));partners=clean;renderPartners();
+   $('partnerStatus').textContent=lang==='ar'?'تم استيراد '+clean.length+' سجل شركة بنجاح.':'Imported '+clean.length+' business records successfully.';
+  }catch(error){$('partnerStatus').textContent=lang==='ar'?'ملف النسخة الاحتياطية غير صالح أو لا يمكن قراءته.':'The backup file is invalid or could not be read.';}
+  finally{event.target.value='';}
+ };
+ reader.onerror=()=>{$('partnerStatus').textContent=lang==='ar'?'تعذرت قراءة الملف.':'Could not read the file.';event.target.value='';};
+ reader.readAsText(file);
+}
 function addPartner(event){
  event.preventDefault();
  const name=$('partnerName').value.trim(),city=$('partnerCity').value.trim(),contact=$('partnerContact').value.trim();
@@ -154,7 +176,7 @@ $('allAirports').textContent=l==='ar'?'كل المطارات':'All airports';$('
 $('mapTitle').textContent=l==='ar'?'خريطة المطارات العالمية':'World airports map';$('airportInfoHeading').textContent=l==='ar'?'معلومات المطار المختار':'Selected airport details';
 if(selected)updateAirportDetails();else $('airportDetails').textContent=l==='ar'?'اختر مطاراً لعرض رموزه وموقعه وبياناته.':'Select an airport to view its codes, location and details.';
  $('favoritesTitle').textContent=l==='ar'?'⭐ المطارات المحفوظة':'⭐ Saved airports';renderFavorites();
- $('partnersTitle').textContent=l==='ar'?'🏢 تسجيل الشركات والخدمات':'🏢 Business registration';$('partnerCategoryLabel').textContent=l==='ar'?'نوع النشاط':'Business type';$('partnerHotelOption').textContent=l==='ar'?'فندق':'Hotel';$('partnerTaxiOption').textContent=l==='ar'?'شركة سيارات أجرة':'Taxi company';$('partnerRentalOption').textContent=l==='ar'?'تأجير سيارات':'Car rental';$('partnerNameLabel').textContent=l==='ar'?'اسم الشركة':'Business name';$('partnerCityLabel').textContent=l==='ar'?'المدينة':'City';$('partnerAirportLabel').textContent=l==='ar'?'المطار القريب (اختياري)':'Nearby airport (optional)';$('partnerContactLabel').textContent=l==='ar'?'الهاتف أو البريد الإلكتروني':'Phone or email';$('partnerDescriptionLabel').textContent=l==='ar'?'وصف الخدمات (اختياري)':'Service description (optional)';$('partnerSubmit').textContent=l==='ar'?'حفظ بيانات الشركة':'Save business details';$('partnerExport').textContent=l==='ar'?'تصدير نسخة احتياطية':'Export backup';$('partnerPrivacy').textContent=l==='ar'?'الحفظ محلي على هذا الجهاز فقط، وليس تسجيلاً عاماً.':'Saved locally on this device only; not a public registration.';renderPartners();
+ $('partnersTitle').textContent=l==='ar'?'🏢 تسجيل الشركات والخدمات':'🏢 Business registration';$('partnerCategoryLabel').textContent=l==='ar'?'نوع النشاط':'Business type';$('partnerHotelOption').textContent=l==='ar'?'فندق':'Hotel';$('partnerTaxiOption').textContent=l==='ar'?'شركة سيارات أجرة':'Taxi company';$('partnerRentalOption').textContent=l==='ar'?'تأجير سيارات':'Car rental';$('partnerNameLabel').textContent=l==='ar'?'اسم الشركة':'Business name';$('partnerCityLabel').textContent=l==='ar'?'المدينة':'City';$('partnerAirportLabel').textContent=l==='ar'?'المطار القريب (اختياري)':'Nearby airport (optional)';$('partnerContactLabel').textContent=l==='ar'?'الهاتف أو البريد الإلكتروني':'Phone or email';$('partnerDescriptionLabel').textContent=l==='ar'?'وصف الخدمات (اختياري)':'Service description (optional)';$('partnerSubmit').textContent=l==='ar'?'حفظ بيانات الشركة':'Save business details';$('partnerExport').textContent=l==='ar'?'تصدير نسخة احتياطية':'Export backup';$('partnerImport').textContent=l==='ar'?'استيراد نسخة احتياطية':'Import backup';$('partnerPrivacy').textContent=l==='ar'?'الحفظ محلي على هذا الجهاز فقط، وليس تسجيلاً عاماً.':'Saved locally on this device only; not a public registration.';renderPartners();
 $('nearTitle').textContent=l==='ar'?'🏨 الفنادق وسيارات الأجرة قرب المطار':'🏨 Hotels & taxis near airport';
 $('chooseText').textContent=l==='ar'?'اختر مطاراً من نتائج البحث أو اضغط على علامة في الخريطة، ثم ابحث عن الخدمات القريبة ضمن 5 كم.':'Select an airport from search results or the map, then find nearby services within 5 km.';
 $('hotelBtn').textContent=l==='ar'?'🏨 الفنادق':'🏨 Hotels';$('taxiBtn').textContent=l==='ar'?'🚕 سيارات الأجرة':'🚕 Taxis';$('rentalBtn').textContent=l==='ar'?'🚗 تأجير السيارات':'🚗 Car rentals';$('transportBtn').textContent=l==='ar'?'🚌 النقل العام':'🚌 Public transport';$('bothBtn').textContent=l==='ar'?'عرض الكل':'Show all';
